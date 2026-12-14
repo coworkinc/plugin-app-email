@@ -2,8 +2,7 @@
 
 import { memo, useState } from "react";
 import type { ReactNode } from "react";
-import { Archive, ArchiveRestore, Clock, Inbox, Mail, MailOpen, MoreVertical, ShieldCheck, Tag, Trash2, Undo2 } from "@mailflare/plugin-sdk/host/components/icons";
-import { MessageActionMenu, MessageActionMenuItem, MessageActionMenuSeparator } from "../message-actions/action-menu";
+import { Archive, ArchiveRestore, Clock, Inbox, Mail, MailOpen, ShieldCheck, Tag, Trash2, Undo2 } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
 import { confirmDestructive } from "@mailflare/plugin-sdk/host/components/ui/confirm-dialog";
@@ -121,141 +120,75 @@ function MessageListRowActionsComponent({ message, folder = "inbox", folderId, o
 
 	return (
 		<>
-			{compact ? (
-				<div className="pointer-events-none absolute bottom-0 right-0 z-10 flex items-center gap-2 bg-(--row-bg) pb-2 pl-4 pr-2 opacity-0 transition-opacity before:absolute before:inset-y-0 before:right-full before:w-8 before:bg-linear-to-r before:from-transparent before:to-(--row-bg) group-hover:*:pointer-events-auto group-hover:opacity-100 group-focus-within:*:pointer-events-auto group-focus-within:opacity-100 has-[[data-state=open]]:opacity-100 h-14">
-					{message.hasUnsubscribe && (
-						<MessageUnsubscribeButton key={message.id} messageId={message.id} variant="row" iconOnly />
-					)}
-					<Tooltip label={primaryAction.label}>
-						<Button
-							type="button"
-							variant="round"
-							size="round"
-							disabled={primaryAction.disabled}
-							onClick={primaryAction.onClick}
-							aria-label={primaryAction.label}
-						>
-							{primaryAction.icon}
-						</Button>
-					</Tooltip>
-					<MessageActionMenu
-						label={t("common.moreActions")}
-						trigger={
-							<Button type="button" variant="round" size="round" aria-label={t("common.moreActions")}>
-								<MoreVertical className="h-4 w-4" />
-							</Button>
-						}
+			{/* The split-view row shows the same buttons as the full-width row, centred on its last text line (the preview: 20px line, 12px row padding). */}
+			<div className={compact
+				? "pointer-events-none absolute bottom-1.5 right-2 z-10 flex h-8 items-center gap-1 bg-(--row-bg) pl-2 opacity-0 transition-opacity before:absolute before:inset-y-0 before:right-full before:w-8 before:bg-linear-to-r before:from-transparent before:to-(--row-bg) group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+				: "pointer-events-none absolute inset-y-0 right-6 z-10 flex items-center gap-1 bg-canvas-hover pl-3 opacity-0 transition-opacity before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-16 before:bg-linear-to-r before:from-transparent before:to-canvas-hover group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"}
+			>
+				{message.hasUnsubscribe && (
+					<MessageUnsubscribeButton key={message.id} messageId={message.id} variant="row" iconOnly={compact} />
+				)}
+				<Tooltip label={primaryAction.label}>
+					<Button
+						type="button"
+						variant="round"
+						size="round"
+						disabled={primaryAction.disabled}
+						onClick={primaryAction.onClick}
+						aria-label={primaryAction.label}
 					>
-						{canMarkRead && (
-							<MessageActionMenuItem icon={readAction === "read" ? <MailOpen className="h-4 w-4" /> : <Mail className="h-4 w-4" />} onSelect={() => void onAction(readAction)}>
-								{readAction === "read" ? t("common.markRead") : t("common.markUnread")}
-							</MessageActionMenuItem>
-						)}
-						{canSnooze && (
-							<MessageActionMenuItem
-								icon={<Clock className="h-4 w-4" />}
-								disabled={snoozing}
-								onSelect={() => {
-									if (snoozed) {
-										void handleUnsnooze();
-										return;
-									}
-									openSnooze();
-								}}
-							>
-								{snoozed ? t("common.unsnooze") : t("common.snooze")}
-							</MessageActionMenuItem>
-						)}
-						{canArchive && (
-							<MessageActionMenuItem icon={<Archive className="h-4 w-4" />} onSelect={() => void onAction("archive")}>
-								{t("common.archive")}
-							</MessageActionMenuItem>
-						)}
-						{canMoveCategory && (
-							<MessageActionMenuItem icon={<MoveCategoryIcon className="h-4 w-4" />} onSelect={onPromotionMove}>
-								{moveCategoryLabel}
-							</MessageActionMenuItem>
-						)}
-						{(canMarkRead || canSnooze || canArchive || canMoveCategory) && (canTrash || canDeleteForever) && <MessageActionMenuSeparator />}
-						{canTrash && (
-							<MessageActionMenuItem icon={<Trash2 className="h-4 w-4" />} destructive onSelect={() => void onAction("trash")}>
-								{t("common.trash")}
-							</MessageActionMenuItem>
-						)}
-						{canDeleteForever && (
-							<MessageActionMenuItem icon={<Trash2 className="h-4 w-4" />} destructive onSelect={() => void handleDeleteForever()}>
-								{t("common.deleteForever")}
-							</MessageActionMenuItem>
-						)}
-					</MessageActionMenu>
-				</div>
-			) : (
-				<div className="pointer-events-none absolute inset-y-0 right-6 z-10 flex items-center gap-1 bg-canvas-hover pl-3 opacity-0 transition-opacity before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-16 before:bg-linear-to-r before:from-transparent before:to-canvas-hover group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-					{message.hasUnsubscribe && (
-						<MessageUnsubscribeButton key={message.id} messageId={message.id} variant="row" />
-					)}
-					<Tooltip label={primaryAction.label}>
-						<Button
-							type="button"
-							variant="round"
-							size="round"
-							disabled={primaryAction.disabled}
-							onClick={primaryAction.onClick}
-							aria-label={primaryAction.label}
-						>
-							{primaryAction.icon}
+						{primaryAction.icon}
+					</Button>
+				</Tooltip>
+				{canArchive && (
+					<Tooltip label={t("common.archive")}>
+						<Button type="button" variant="round" size="round" onClick={() => void onAction("archive")} aria-label={t("common.archive")}>
+							<Archive className="h-4 w-4" />
 						</Button>
 					</Tooltip>
-					{canArchive && (
-						<Tooltip label={t("common.archive")}>
-							<Button type="button" variant="round" size="round" onClick={() => void onAction("archive")} aria-label={t("common.archive")}>
-								<Archive className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-					)}
-					{canTrash && (
-						<Tooltip label={t("common.trash")}>
-							<Button type="button" variant="round" size="round" onClick={() => void onAction("trash")} aria-label={t("common.trash")}>
-								<Trash2 className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-					)}
-					{canDeleteForever && (
-						<Tooltip label={t("common.deleteForever")}>
-							<Button type="button" variant="round" size="round" className="text-red-600 hover:text-red-700" onClick={() => void handleDeleteForever()} aria-label={t("common.deleteForever")}>
-								<Trash2 className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-					)}
-					{canMarkRead && (
-						<Tooltip label={readAction === "read" ? t("common.markRead") : t("common.markUnread")}>
-							<Button type="button" variant="round" size="round" onClick={() => void onAction(readAction)} aria-label={readAction === "read" ? t("common.markRead") : t("common.markUnread")}>
-								{readAction === "read" ? <MailOpen className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
-							</Button>
-						</Tooltip>
-					)}
-					{canMoveCategory && (
-						<Tooltip label={moveCategoryLabel}>
-							<Button type="button" variant="round" size="round" onClick={onPromotionMove} aria-label={moveCategoryLabel}>
-								<MoveCategoryIcon className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-					)}
-					{canSnooze && (
-						<Tooltip label={snoozed ? t("common.unsnooze") : t("common.snooze")}>
-							<Button type="button" variant="round" size="round" disabled={snoozing} onClick={() => {
-								if (snoozed) {
-									void handleUnsnooze();
-									return;
-								}
-								openSnooze();
-							}} aria-label={snoozed ? t("common.unsnooze") : t("common.snooze")}>
-								<Clock className="h-4 w-4" />
-							</Button>
-						</Tooltip>
-					)}
-				</div>
-			)}
+				)}
+				{canTrash && (
+					<Tooltip label={t("common.trash")}>
+						<Button type="button" variant="round" size="round" onClick={() => void onAction("trash")} aria-label={t("common.trash")}>
+							<Trash2 className="h-4 w-4" />
+						</Button>
+					</Tooltip>
+				)}
+				{canDeleteForever && (
+					<Tooltip label={t("common.deleteForever")}>
+						<Button type="button" variant="round" size="round" className="text-red-600 hover:text-red-700" onClick={() => void handleDeleteForever()} aria-label={t("common.deleteForever")}>
+							<Trash2 className="h-4 w-4" />
+						</Button>
+					</Tooltip>
+				)}
+				{canMarkRead && (
+					<Tooltip label={readAction === "read" ? t("common.markRead") : t("common.markUnread")}>
+						<Button type="button" variant="round" size="round" onClick={() => void onAction(readAction)} aria-label={readAction === "read" ? t("common.markRead") : t("common.markUnread")}>
+							{readAction === "read" ? <MailOpen className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
+						</Button>
+					</Tooltip>
+				)}
+				{canMoveCategory && (
+					<Tooltip label={moveCategoryLabel}>
+						<Button type="button" variant="round" size="round" onClick={onPromotionMove} aria-label={moveCategoryLabel}>
+							<MoveCategoryIcon className="h-4 w-4" />
+						</Button>
+					</Tooltip>
+				)}
+				{canSnooze && (
+					<Tooltip label={snoozed ? t("common.unsnooze") : t("common.snooze")}>
+						<Button type="button" variant="round" size="round" disabled={snoozing} onClick={() => {
+							if (snoozed) {
+								void handleUnsnooze();
+								return;
+							}
+							openSnooze();
+						}} aria-label={snoozed ? t("common.unsnooze") : t("common.snooze")}>
+							<Clock className="h-4 w-4" />
+						</Button>
+					</Tooltip>
+				)}
+			</div>
 
 			<Dialog open={snoozeOpen} onOpenChange={setSnoozeOpen}>
 				<DialogContent>
