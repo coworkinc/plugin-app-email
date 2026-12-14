@@ -57,6 +57,7 @@ import { SidebarFooter } from "@mailflare/plugin-sdk/host/components/sidebar-foo
 import { SidebarHeader } from "@mailflare/plugin-sdk/host/components/sidebar-header";
 import { SidebarScaffold } from "@mailflare/plugin-sdk/host/components/sidebar-scaffold";
 import { useSidebar } from "@mailflare/plugin-sdk/host/components/sidebar-state";
+import { PluginSlot } from "@mailflare/plugin-sdk/host/plugins/plugin-slot";
 
 const links = [
   { href: "/compose", labelKey: "navigation.compose", icon: MailPlus, primary: true },
@@ -272,6 +273,7 @@ export function DashboardNav({ className }: { className?: string }) {
     <SidebarScaffold className={className} header={<SidebarHeader href="/inbox" />} footer={<SidebarFooter />}>
       {composeLink && !mobile && <NavItem labelClassName="font-medium" link={composeLink} />}
       {minimal && <hr className="mx-6 my-2 border-neutral-200/70" />}
+      <PluginSlot name="mail.navigation" fallback={<>
       <ReorderableList
         storageKey="mailflare:nav:layout"
         enabled={!minimal}
@@ -400,6 +402,7 @@ export function DashboardNav({ className }: { className?: string }) {
         }]}
       />}
       {foldersSectionOpen && foldersOverflow && <NavToggle expanded={foldersOpen} onClick={toggleFolders} />}
+      </>} />
     </SidebarScaffold>
   );
 }
