@@ -3,8 +3,8 @@ import test from "node:test";
 import { DELEGATE, as, call, loadRoutes, request, seed } from "../../../tests/promotions-route-harness.mjs";
 
 const m = await loadRoutes("promotions-move-api", `
-	export * as category from "./external/app-email/src/routes/messages/[messageId]/category/route.ts";
-	export * as preference from "./external/app-email/src/routes/subscriptions/preference/route.ts";
+	export * as category from "./packages/plugin-app-email/src/routes/messages/[messageId]/category/route.ts";
+	export * as preference from "./packages/plugin-app-email/src/routes/subscriptions/preference/route.ts";
 	export { MAX_REFILE_ROWS, REFILE_WINDOW_DAYS } from "./src/lib/promotions/refile-utils.ts";
 `);
 const DAY = 86_400;

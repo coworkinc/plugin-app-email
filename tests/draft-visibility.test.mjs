@@ -7,12 +7,12 @@ const { app, newDatabase } = await loadApp("draft-visibility", `
 	export { getMessageWithBodyForUser, getMessageMetadataForUser } from "./src/lib/email/inbound.ts";
 	export { getAttachmentForUser } from "./src/lib/email/attachments.ts";
 	export { getMessageThreadForUser } from "./src/lib/email/thread-view.ts";
-	export { emailGet, emailQuery } from "./external/app-email/src/jmap/emails.ts";
-	export { readBlob } from "./external/app-email/src/jmap/blobs.ts";
-	export { currentChangeScope, emailChangesSince, mailboxChangesSince, threadChangesSince } from "./external/app-email/src/jmap/changes.ts";
-	export { buildAllMailboxes } from "./external/app-email/src/jmap/mailboxes.ts";
+	export { emailGet, emailQuery } from "./packages/plugin-app-email/src/jmap/emails.ts";
+	export { readBlob } from "./packages/plugin-app-email/src/jmap/blobs.ts";
+	export { currentChangeScope, emailChangesSince, mailboxChangesSince, threadChangesSince } from "./packages/plugin-app-email/src/jmap/changes.ts";
+	export { buildAllMailboxes } from "./packages/plugin-app-email/src/jmap/mailboxes.ts";
 	export { cancelScheduledSend } from "./src/lib/email/scheduled.ts";
-	export { attachmentBlobId, messageBlobId } from "./external/app-email/src/jmap/ids.ts";
+	export { attachmentBlobId, messageBlobId } from "./packages/plugin-app-email/src/jmap/ids.ts";
 `);
 
 // 'author' (send_on_behalf) wrote the draft in the shared mailbox; 'delegate' can only read it.

@@ -3,8 +3,8 @@ import test from "node:test";
 import { as, call, loadRoutes, request, seed } from "../../../tests/promotions-route-harness.mjs";
 
 const m = await loadRoutes("promotions-navigation", `
-	export * as navigation from "./external/app-email/src/routes/messages/navigation/route.ts";
-	export * as list from "./external/app-email/src/routes/messages/route.ts";
+	export * as navigation from "./packages/plugin-app-email/src/routes/messages/navigation/route.ts";
+	export * as list from "./packages/plugin-app-email/src/routes/messages/route.ts";
 	export { categoryScopeCondition } from "./src/lib/promotions/settings.ts";
 	export { getDb } from "./src/db/index.ts";
 	export { messages } from "./src/db/schema/index.ts";

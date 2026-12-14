@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadApp } from "../../../tests/helpers/real-db.mjs";
 
-const { app, newDatabase } = await loadApp("raw-sweeper-markers", `export { sweepOrphanedRawMail } from "./external/app-email/src/system/lib/email/raw-sweeper.ts";`);
+const { app, newDatabase } = await loadApp("raw-sweeper-markers", `export { sweepOrphanedRawMail } from "./packages/plugin-app-email/src/system/lib/email/raw-sweeper.ts";`);
 
 function bucket(objects) {
 	const store = new Map(objects);

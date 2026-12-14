@@ -8,4 +8,4 @@ List it in Mailflare's `mailflare.config.json`; the build downloads it:
 { "plugins": { "app-email": "1.0.0" } }
 ```
 
-To work on it, clone this repository into `external/app-email` of a Mailflare checkout. Tests run from Mailflare's folder with `npm test`.
+To work on it, clone this repository into `packages/plugin-app-email` of a Mailflare checkout (a folder with `.git` is never replaced). Tests run from Mailflare's folder with `npm test`.

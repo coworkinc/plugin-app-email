@@ -21,7 +21,7 @@ const mocks = {
 };
 await build({
 	entryPoints: {
-		route: join(root, "external/app-email/src/routes/messages/route.ts"),
+		route: join(root, "packages/plugin-app-email/src/routes/messages/route.ts"),
 		database: join(root, "server/runtime/sqlite-database.ts"),
 		migrate: join(root, "server/runtime/migrate.ts"),
 	},

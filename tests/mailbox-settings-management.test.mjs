@@ -17,9 +17,9 @@ await build({
 			export { createSession } from "./src/lib/auth/session.ts";
 			export { getMailboxAccessLevel, listAccessibleMailboxIds, listMailboxSenders } from "./src/lib/mailboxes/access.ts";
 			export { getAuthorizedSenderAddress } from "./src/lib/email/sender.ts";
-			export * as detail from "./external/app-email/src/routes/mailboxes/[id]/route.ts";
-			export * as aliases from "./external/app-email/src/routes/mailboxes/[id]/aliases/route.ts";
-			export * as avatar from "./external/app-email/src/routes/mailboxes/[id]/avatar/route.ts";
+			export * as detail from "./packages/plugin-app-email/src/routes/mailboxes/[id]/route.ts";
+			export * as aliases from "./packages/plugin-app-email/src/routes/mailboxes/[id]/aliases/route.ts";
+			export * as avatar from "./packages/plugin-app-email/src/routes/mailboxes/[id]/avatar/route.ts";
 			export * as accountMailboxes from "./src/app/api/accounts/[id]/mailboxes/route.ts";
 		`,
 		resolveDir: root,

@@ -19,7 +19,7 @@ const mocks = {
 	"@/lib/mailboxes/access": "export async function getMailboxAccessLevel(){return globalThis.__access}",
 };
 await build({
-	entryPoints: [join(root, "external/app-email/src/routes/messages/[messageId]/star/route.ts")],
+	entryPoints: [join(root, "packages/plugin-app-email/src/routes/messages/[messageId]/star/route.ts")],
 	outfile: join(outDir, "route.mjs"),
 	bundle: true,
 	platform: "node",

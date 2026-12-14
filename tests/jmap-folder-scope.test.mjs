@@ -3,8 +3,8 @@ import test from "node:test";
 import { loadApp, sharedMailboxSeed } from "../../../tests/helpers/real-db.mjs";
 
 const { app, newDatabase } = await loadApp("jmap-folder-scope", `
-	export { mailboxSet } from "./external/app-email/src/jmap/mailboxes.ts";
-	export { emailSet } from "./external/app-email/src/jmap/emails.ts";
+	export { mailboxSet } from "./packages/plugin-app-email/src/jmap/mailboxes.ts";
+	export { emailSet } from "./packages/plugin-app-email/src/jmap/emails.ts";
 `);
 
 const seed = `${sharedMailboxSeed("full_access")}

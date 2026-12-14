@@ -3,10 +3,10 @@ import test from "node:test";
 import { loadRoutes, seed } from "../../../tests/promotions-route-harness.mjs";
 
 const m = await loadRoutes("jmap-promotion-keyword", `
-	export { KEYWORD_PROMOTION, KEYWORD_SEEN } from "./external/app-email/src/jmap/constants.ts";
-	export { keywordsFor, mailboxIdsFor } from "./external/app-email/src/jmap/email-objects.ts";
-	export { keywordCondition } from "./external/app-email/src/jmap/email-query.ts";
-	export { keywordsFromPatch } from "./external/app-email/src/jmap/emails.ts";
+	export { KEYWORD_PROMOTION, KEYWORD_SEEN } from "./packages/plugin-app-email/src/jmap/constants.ts";
+	export { keywordsFor, mailboxIdsFor } from "./packages/plugin-app-email/src/jmap/email-objects.ts";
+	export { keywordCondition } from "./packages/plugin-app-email/src/jmap/email-query.ts";
+	export { keywordsFromPatch } from "./packages/plugin-app-email/src/jmap/emails.ts";
 	export { getDb } from "./src/db/index.ts";
 	export { messages } from "./src/db/schema/index.ts";
 `);
