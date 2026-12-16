@@ -42,6 +42,7 @@
 			"message_attachments",
 			"messages",
 			"outbound_jobs",
+			"send_as_addresses",
 			"shared_attachment_links",
 			"spam_feedback",
 			"spam_reputation",

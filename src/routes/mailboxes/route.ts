@@ -15,6 +15,7 @@ import { normalizeRecipientLocalPart } from "@mailflare/plugin-sdk/host/lib/emai
 import { ensurePersonalMailbox } from "./utils";
 import { tracksAccountIdentity } from "@mailflare/plugin-sdk/host/lib/profile/identity-utils";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { listVerifiedSendAsAddresses } from "@mailflare/plugin-sdk/host/lib/send-as/service";
 
 async function getHandler(request: Request) {
 	const env = getEnv();
@@ -30,9 +31,11 @@ async function getHandler(request: Request) {
 	}));
 	if (view === "selection") return NextResponse.json({ mailboxes: options });
 
+	// Outside addresses the user verified under Settings > Inbox > Send as are offered on every mailbox they can send from.
+	const sendAsAddresses = await listVerifiedSendAsAddresses(env, user.id);
 	const senderOptions = Promise.all(rows.map(async (mailbox) => ({
 		id: mailbox.id,
-		senderAddresses: await getMailboxDomainAddresses(db, mailbox),
+		senderAddresses: [...new Set([...(await getMailboxDomainAddresses(db, mailbox)), ...sendAsAddresses])],
 	})));
 	if (view === "senders") return NextResponse.json({ mailboxes: await senderOptions });
 
