@@ -17,7 +17,9 @@ const ids = (result) => result.body.messages.map((row) => row.id);
 /** Mailbox a is `separate`, b is `show`, c is off (no row), s (shared) is off with an explicit row. */
 async function fixture(t) {
 	const database = await seed(t, m);
+	// The unified inbox plugin shows only the main inbox in all-inbox views until a user picks more; these tests are about the core views over every inbox.
 	database.db.exec(`
+		INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('email-unified-inbox', 0, 1);
 		INSERT INTO mailbox_promotion_settings (mailbox_id, mode, updated_at) VALUES ('a', 'separate', 1), ('s', 'off', 1);
 		INSERT INTO mailboxes (id, user_id, domain_id, local_part, type, created_at) VALUES ('b', 'u', 'd', 'b', 'personal', 1), ('c', 'u', 'd', 'c', 'personal', 1);
 		INSERT INTO mailbox_promotion_settings (mailbox_id, mode, updated_at) VALUES ('b', 'show', 1);

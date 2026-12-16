@@ -1,6 +1,6 @@
 import { hostAlias } from "../../../tests/helpers/host-alias.mjs";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test, { after } from "node:test";
@@ -13,16 +13,25 @@ const project = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const temporary = mkdtempSync(join(project, "node_modules", "masked-alias-test-"));
 after(() => rmSync(temporary, { recursive: true, force: true }));
 
+// Every export of the real module exists as a stub, so a new import in code the routes reach does not break the bundle; only the listed ones answer or record.
+function stubs(file, answers) {
+	const names = [...readFileSync(join(project, file), "utf8").matchAll(/^export (?:async )?function (\w+)/gm)].map(([, name]) => name);
+	return names.map((name) => `export async function ${name}(){return ${answers[name] ?? "{}"}}`).join("\n");
+}
+
 const mocks = {
 	"@/lib/apps/gate": "export const appGate = (_id, handler) => handler;",
 	"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
 	"@/db": "export function getDb(){return globalThis.maskedAliasDb}",
 	"@/lib/cloudflare": "export function getEnv(){return {}}",
 	"@/lib/auth/cookies": "export async function requireUser(){return globalThis.maskedAliasUser}",
-	"@/lib/mailboxes/access": "export async function getMailboxAccessLevel(){return globalThis.maskedAliasAccess} export async function listAccessibleMailboxes(){return []}",
+	"@/lib/mailboxes/access": stubs("src/lib/mailboxes/access.ts", { getMailboxAccessLevel: "globalThis.maskedAliasAccess", listAccessibleMailboxes: "[]", listAccessibleMailboxIds: "[]" }),
 	"./packages/plugin-app-email/src/system/lib/mailboxes/settings-access": "export async function getMailboxSettingsAccess(){return {canManage:true}}",
-	"@/lib/cloudflare-api": `export async function ensureEmailRoutingRuleToWorker(env,zoneId,address){(globalThis.ensuredRoutes??=[]).push(address)}
-		export async function deleteEmailRoutingRuleForAddress(env,zoneId,address){(globalThis.deletedRoutes??=[]).push(address)}`,
+	"@/lib/cloudflare-api": stubs("src/lib/cloudflare-api.ts", {
+		ensureEmailRoutingRuleToWorker: "((globalThis.ensuredRoutes??=[]).push(arguments[2]), undefined)",
+		deleteEmailRoutingRuleForAddress: "((globalThis.deletedRoutes??=[]).push(arguments[2]), undefined)",
+	}),
+
 };
 
 await build({

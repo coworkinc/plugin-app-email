@@ -240,7 +240,7 @@ function menuItem(container, label) {
 	return match;
 }
 
-test("the compact rail keeps a small primary set and reaches the rest from overflow", async (t) => {
+test("the compact rail shows the same buttons as the expanded rail, centred on the last text line", async (t) => {
 	const actions = [];
 	const { container, rerender, cleanup } = await renderActions({
 		message: message({ hasUnsubscribe: true }),
@@ -253,21 +253,20 @@ test("the compact rail keeps a small primary set and reaches the rest from overf
 	const rail = container.querySelector("div.absolute");
 	assert.ok(rail, "the action rail is absolute inside the row");
 	assert.match(rail.className, /(^|\s)bg-\(--row-bg\)(\s|$)/, "the rail takes the surface of its row");
-	assert.match(rail.className, /(^|\s)bottom-0(\s|$)/, "the rail sits in the corner instead of spanning the row");
-	assert.match(rail.className, /has-\[\[data-state=open\]\]:opacity-100/, "the pill stays visible while the overflow menu is open");
+	assert.match(rail.className, /(^|\s)bottom-1\.5(\s|$)/, "the rail sits on the last text line instead of spanning the row");
+	assert.match(rail.className, /(^|\s)h-8(\s|$)/, "the rail is one button high");
 	assert.doesNotMatch(rail.className, /(^|\s)inset-y-0(\s|$)/, "the rail has no full-height dead click area");
 	assert.equal(container.querySelector('[aria-label="actions.unsubscribe"]')?.dataset.iconOnly, "true", "the unsubscribe action is icon-sized in the compact rail");
 
-	assert.ok(button(container, "common.archive"), "archive stays a direct primary action");
-	assert.ok(button(container, "common.moreActions"), "the overflow trigger is discoverable");
-	assert.equal(container.querySelector('button[aria-label="common.trash"]'), null, "destructive trash is not under the row open area");
-	assert.equal(container.querySelector('button[aria-label="common.markRead"]'), null, "read is in overflow");
-	assert.equal(container.querySelector('button[aria-label="common.snooze"]'), null, "snooze is in overflow");
-	assert.equal(menuItem(container, "common.trash").dataset.destructive, "true");
+	assert.ok(button(container, "common.archive"), "archive is a direct action");
+	assert.ok(button(container, "common.trash"), "trash is a direct action");
+	assert.ok(button(container, "common.markRead"), "read is a direct action");
+	assert.ok(button(container, "common.snooze"), "snooze is a direct action");
+	assert.equal(container.querySelector('button[aria-label="common.moreActions"]'), null, "there is no overflow menu");
 
 	await act(async () => button(container, "common.archive").click());
-	await act(async () => menuItem(container, "common.markRead").click());
-	await act(async () => menuItem(container, "common.trash").click());
+	await act(async () => button(container, "common.markRead").click());
+	await act(async () => button(container, "common.trash").click());
 	assert.deepEqual(actions, ["archive", "read", "trash"]);
 
 	await rerender({
@@ -277,7 +276,7 @@ test("the compact rail keeps a small primary set and reaches the rest from overf
 		active: false,
 	});
 	assert.match(container.querySelector("div.absolute").className, /(^|\s)bg-\(--row-bg\)(\s|$)/);
-	assert.ok(menuItem(container, "common.markUnread"), "the overflow action follows the current read state");
+	assert.ok(button(container, "common.markUnread"), "the read button follows the current read state");
 });
 
 test("folder views make the action that leaves the folder primary", async (t) => {
@@ -592,6 +591,7 @@ await build({
 });
 
 const { MessageFolderPage, inboxFolderConfig, snoozedFolderConfig, starredFolderConfig, archivedFolderConfig, spamFolderConfig, trashFolderConfig, sentFolderConfig } = await import(pathToFileURL(join(temp, "folder-page.mjs")).href);
+
 
 function listMessage(id, overrides = {}) {
 	return {
