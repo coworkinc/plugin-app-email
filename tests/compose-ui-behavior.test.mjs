@@ -79,15 +79,20 @@ export function NotesBody() { return React.createElement("input", { "data-note-i
 	assert.equal(panel(), null, "Escape inside the popover closes it");
 });
 
-test("bulk bar asks before deleting forever and does nothing when declined", async (t) => {
-	globalThis.__bulk = { calls: [], confirmed: [], answer: false };
+test("split-view bulk actions confirm deletes and apply labels without moving mail", async (t) => {
+	globalThis.__bulk = { calls: [], confirmed: [], labels: [], answer: false };
 	const { BulkMessageActionBar } = await loadComponent("packages/plugin-app-email/src/system/components/messages/bulk-message-action-bar.tsx", {
 		"@/components/language-provider": language,
 		"@/components/ui/confirm-dialog": `export async function confirmDestructive(text) { globalThis.__bulk.confirmed.push(text); return globalThis.__bulk.answer; }`,
 		"./bulk-message-toolbar": `
 import React from "react";
-export function BulkMessageToolbar({ onAction }) { return React.createElement("button", { "data-delete": true, onClick: () => onAction("delete") }, "Delete forever"); }`,
-		"./utils": `export async function runBulkMessageAction(ids, action) { globalThis.__bulk.calls.push([ids, action]); }`,
+export function BulkMessageToolbar({ onAction }) {
+	return React.createElement(React.Fragment, null,
+		React.createElement("button", { "data-delete": true, onClick: () => onAction("delete") }),
+		React.createElement("button", { "data-label": true, onClick: () => onAction("folder", "projects") }));
+}`,
+		"@mailflare/plugin-sdk/host/components/messages/utils": `export async function runBulkMessageAction(ids, action) { globalThis.__bulk.calls.push([ids, action]); }`,
+		"../../lib/labels/client": `export async function setConversationLabel(...args) { globalThis.__bulk.labels.push(args); }`,
 	});
 	const cleared = [];
 	const container = await mount(t, createElement(BulkMessageActionBar, {
@@ -102,4 +107,9 @@ export function BulkMessageToolbar({ onAction }) { return React.createElement("b
 	globalThis.__bulk.answer = true;
 	await act(async () => { container.querySelector("[data-delete]").click(); });
 	assert.deepEqual(globalThis.__bulk.calls, [[["a", "b"], "delete"]]);
+
+	await act(async () => { container.querySelector("[data-label]").click(); });
+	assert.deepEqual(globalThis.__bulk.labels, [["a", "projects", true], ["b", "projects", true]]);
+	assert.deepEqual(globalThis.__bulk.calls, [[["a", "b"], "delete"]]);
+	assert.equal(cleared.length, 2);
 });

@@ -233,13 +233,6 @@ function button(container, label) {
 	return match;
 }
 
-function menuItem(container, label) {
-	const items = [...container.querySelectorAll('[data-testid="action-menu-items"] button')];
-	const match = items.find((item) => item.textContent.includes(label));
-	assert.ok(match, `expected a ${label} overflow action`);
-	return match;
-}
-
 test("the compact rail shows the same buttons as the expanded rail, centred on the last text line", async (t) => {
 	const actions = [];
 	const { container, rerender, cleanup } = await renderActions({
@@ -290,28 +283,27 @@ test("folder views make the action that leaves the folder primary", async (t) =>
 	t.after(cleanup);
 
 	assert.ok(button(container, "common.unarchive"), "archived mail offers unarchive as the primary action");
-	assert.equal(container.querySelector('button[aria-label="common.trash"]'), null, "trash stays in the compact overflow");
-	assert.equal(container.querySelector('button[aria-label="common.snooze"]'), null, "archived mail cannot be snoozed");
-	assert.ok(menuItem(container, "common.markRead"));
-	assert.equal([...container.querySelectorAll('[data-testid="action-menu-items"] button')].some((item) => item.textContent.includes("common.snooze")), false);
+	assert.ok(button(container, "common.trash"), "trash is available directly");
+	assert.ok(button(container, "common.markRead"));
+	assert.ok(!container.querySelector('button[aria-label="common.snooze"]'), "archived mail cannot be snoozed");
 	await act(async () => button(container, "common.unarchive").click());
 
 	await rerender({ ...props, folder: "spam" });
 	assert.ok(button(container, "common.notSpam"), "spam offers not spam as the primary action");
-	assert.ok(menuItem(container, "common.deleteForever"), "spam can delete forever from the overflow");
+	assert.ok(button(container, "common.deleteForever"), "spam can be permanently deleted");
 	assert.equal(container.querySelector('button[aria-label="common.markRead"]'), null, "read is not relevant in spam");
-	assert.equal([...container.querySelectorAll('[data-testid="action-menu-items"] button')].some((item) => item.textContent.includes("common.trash")), false);
+	assert.ok(!container.querySelector('button[aria-label="common.trash"]'), "spam has a permanent delete action");
 	await act(async () => button(container, "common.notSpam").click());
 
 	await rerender({ ...props, folder: "trash" });
 	assert.ok(button(container, "common.restore"), "trash offers restore as the primary action");
-	assert.ok(menuItem(container, "common.deleteForever"), "trash can delete forever from the overflow");
+	assert.ok(button(container, "common.deleteForever"), "trash can be permanently deleted");
 	assert.equal(container.querySelector('button[aria-label="common.markRead"]'), null, "read is not relevant in trash");
 	await act(async () => button(container, "common.restore").click());
 
 	await rerender({ ...props, folder: "inbox", folderId: "folder-1" });
 	assert.ok(button(container, "common.archive"), "custom folders archive the message out of the folder");
-	assert.equal([...container.querySelectorAll('[data-testid="action-menu-items"] button')].some((item) => item.textContent.includes("common.snooze")), false, "custom folders do not offer snooze");
+	assert.ok(!container.querySelector('button[aria-label="common.snooze"]'), "custom folders do not offer snooze");
 	await act(async () => button(container, "common.archive").click());
 
 	assert.deepEqual(actions, ["inbox", "inbox", "inbox", "archive"]);
@@ -330,7 +322,7 @@ test("the snoozed folder offers unsnooze as its primary action", async (t) => {
 	t.after(cleanup);
 
 	assert.ok(button(container, "common.unsnooze"), "snoozed mail offers unsnooze as the primary action");
-	assert.equal(container.querySelector('button[aria-label="common.archive"]'), null, "archive stays in the compact overflow");
+	assert.ok(button(container, "common.archive"), "archive is available directly");
 	await act(async () => {
 		button(container, "common.unsnooze").click();
 		await new Promise((resolve) => setTimeout(resolve, 0));
@@ -384,7 +376,7 @@ test("delete forever confirms only the thread members in this folder", async (t)
 	});
 
 	await act(async () => {
-		menuItem(container, "common.deleteForever").click();
+		button(container, "common.deleteForever").click();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 	});
 
@@ -410,7 +402,7 @@ test("snoozing and unsnoozing notify the list only after the API succeeds", asyn
 	const { container, rerender, cleanup } = await renderActions(props);
 	t.after(cleanup);
 
-	await act(async () => menuItem(container, "common.snooze").click());
+	await act(async () => button(container, "common.snooze").click());
 	const dialog = container.querySelector('[data-testid="snooze-dialog"]');
 	assert.ok(dialog, "the snooze dialog opens from the compact row");
 	await act(async () => {
@@ -426,7 +418,7 @@ test("snoozing and unsnoozing notify the list only after the API succeeds", asyn
 		message: message({ snoozedUntil: "2099-01-01T00:00:00.000Z" }),
 	});
 	await act(async () => {
-		menuItem(container, "common.unsnooze").click();
+		button(container, "common.unsnooze").click();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 	});
 	assert.deepEqual(globalThis.__unsnoozeCalls, ["m1"]);

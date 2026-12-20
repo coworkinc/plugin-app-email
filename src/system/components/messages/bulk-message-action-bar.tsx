@@ -8,6 +8,7 @@ import type { BulkMessageActionBarProps } from "@mailflare/plugin-sdk/host/compo
 import { confirmDestructive } from "@mailflare/plugin-sdk/host/components/ui/confirm-dialog";
 import { PartialDeleteError, getPermanentDeleteConfirmText } from "@mailflare/plugin-sdk/host/lib/messages/permanent-delete-utils";
 import { runBulkMessageAction } from "@mailflare/plugin-sdk/host/components/messages/utils";
+import { setConversationLabel } from "../../lib/labels/client";
 
 /**
  * Bulk actions for a selection whose messages are listed in the split-view
@@ -32,12 +33,11 @@ export function BulkMessageActionBar({
 		setPending(true);
 		setError(null);
 		try {
-			await runBulkMessageAction(
-				ids,
-				action,
-				true,
-				folderId,
-			);
+			if (action === "folder" && folderId) {
+				await Promise.all(ids.map((id) => setConversationLabel(id, folderId, true)));
+			} else {
+				await runBulkMessageAction(ids, action, true, folderId);
+			}
 			onClearSelection();
 		} catch (actionError) {
 			setError(actionError instanceof PartialDeleteError ? t("actions.error.deleteSkipped") : t("actions.error.update"));
