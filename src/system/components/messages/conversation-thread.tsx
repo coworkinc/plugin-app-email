@@ -18,6 +18,7 @@ import { MessageDetailsPopover } from "./message-details-panel";
 import { SenderCheckBadge, SenderCheckNotice } from "./sender-check-notice";
 import { PluginSlot } from "@mailflare/plugin-sdk/host/plugins/plugin-slot";
 import { MessageFollowUpStatus } from "../follow-ups/message-follow-up-status";
+import { FailedDelivery } from "./failed-delivery";
 import {
 	getConversationRecipients,
 	getConversationSender,
@@ -26,7 +27,7 @@ import {
 } from "./conversation-thread-utils";
 import clsx from "clsx";
 
-import { Button, Skeleton } from "@mailflare/plugin-sdk/host/design-system";
+import { Badge, Button, Skeleton } from "@mailflare/plugin-sdk/host/design-system";
 import { useDeferredConversationBody } from "./use-deferred-conversation-body";
 import { useMessageListVisibility } from "./message-list-visibility";
 import { useAssistantOpen } from "@mailflare/plugin-sdk/host/components/agent/assistant-open-state";
@@ -100,6 +101,9 @@ export function ConversationThread({
 					<li className="flex items-center justify-center gap-1 py-2 text-center border-y border-neutral-100 h-px my-4">
 						<span className="bg-white px-6 flex flex-row items-center gap-2">
 							<span className="text-sm font-medium text-neutral-600">{collapsedLabel}</span>
+						{middleMessages.some((message) => message.direction === "outbound" && (message.status === "failed" || message.deliveryFailure)) && (
+							<Badge variant="outline">{t("message.delivery.hidden")}</Badge>
+						)}
 							<Button
 								type="button"
 								onClick={() => onExpandedAllChange(true)}
@@ -263,6 +267,9 @@ export function ConversationMessageCard({
 						starOnly={!expanded}
 					/>
 				</div>
+				{outbound && (message.status === "failed" || message.deliveryFailure) && (
+					<FailedDelivery messageId={message.id} failure={message.deliveryFailure} className="mb-3 sm:ml-8" />
+				)}
 				{expanded && (
 					<SenderCheckNotice
 						message={message}

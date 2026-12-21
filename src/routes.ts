@@ -26,9 +26,6 @@ import * as r23 from "./routes/messages/[messageId]/follow-up/route";
 import * as r24 from "./routes/messages/[messageId]/invite/route";
 import * as r25 from "./routes/messages/[messageId]/labels/route";
 import * as r26 from "./routes/messages/[messageId]/metadata/route";
-import * as r27 from "./routes/messages/[messageId]/notes/route";
-import * as r28 from "./routes/messages/[messageId]/notes/[noteId]/route";
-import * as r29 from "./routes/messages/[messageId]/notes/avatar/[userId]/route";
 import * as r30 from "./routes/messages/[messageId]/original/route";
 import * as r31 from "./routes/messages/[messageId]/read/route";
 import * as r32 from "./routes/messages/[messageId]/reschedule/route";
@@ -50,6 +47,7 @@ import * as r47 from "./routes/subscriptions/preference/route";
 import * as r48 from "./routes/subscriptions/trash/route";
 import * as r49 from "./routes/templates/route";
 import * as r50 from "./routes/templates/[id]/route";
+import * as r51 from "./routes/messages/[messageId]/retry-delivery/route";
 
 /** Route handlers by the path they answer under /api, picked up by the build's generated app registry. */
 export default {
@@ -81,14 +79,12 @@ export default {
 	"messages/[messageId]/invite": r24,
 	"messages/[messageId]/labels": r25,
 	"messages/[messageId]/metadata": r26,
-	"messages/[messageId]/notes": r27,
-	"messages/[messageId]/notes/[noteId]": r28,
-	"messages/[messageId]/notes/avatar/[userId]": r29,
 	"messages/[messageId]/original": r30,
 	"messages/[messageId]/read": r31,
 	"messages/[messageId]/reschedule": r32,
 	"messages/[messageId]/send-now": r33,
 	"messages/[messageId]/send-status": r34,
+	"messages/[messageId]/retry-delivery": r51,
 	"messages/[messageId]/snooze": r35,
 	"messages/[messageId]/star": r36,
 	"messages/[messageId]/status": r37,

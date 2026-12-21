@@ -1,5 +1,6 @@
 "use client";
 
+import { PluginSlot } from "@mailflare/plugin-sdk/host/plugins/plugin-slot";
 import Link from "next/link";
 import { confirmDestructive, alertDialog } from "@mailflare/plugin-sdk/host/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,6 @@ import { useMessageNavigation } from "./message-navigation";
 import { rememberOpenedUnreadMessage } from "./message-detail-navigation-utils";
 import { useConversationView } from "@mailflare/plugin-sdk/host/components/messages/use-conversation-view";
 import { PluginListIndicators } from "../../plugins/list-indicators";
-import { MessageNotesPopover, NoteBadge } from "./message-notes-popover";
 import { LabelChips } from "../labels/label-chips";
 import { setConversationLabel } from "../../lib/labels/client";
 import type { MessageFolderConfig, MessageFolderPageProps, MessageListRowProps, RowMessageAction } from "@mailflare/plugin-sdk/host/components/messages/types";
@@ -251,7 +251,7 @@ function MessageListRowComponent({
 							{(message.threadCount ?? 1) > 1 && (
 								<span className="ml-2 text-xs font-normal text-neutral-500">{message.threadCount}</span>
 							)}
-							<NoteBadge count={message.noteCount} className="ml-2" />
+							<PluginSlot name="mail.list.note" variant="badge" messageId={message.id} conversationKey={JSON.stringify([message.mailboxId, message.threadId ?? message.id])} count={message.noteCount} />
 							{promotionChip}
 						</span>
 						<span className={clsx(unread ? "font-medium" : "text-neutral-500", "shrink-0 text-[11px]", "flex flex-row items-center gap-2")}>
@@ -341,7 +341,7 @@ function MessageListRowComponent({
 			<span className="flex min-w-0 items-center text-neutral-700">
 				{/* A fixed slot keeps every subject aligned, with or without notes. */}
 				<span className="w-11 shrink-0">
-					{message.noteCount ? <MessageNotesPopover messageId={message.id} conversationKey={JSON.stringify([message.mailboxId, message.threadId ?? message.id])} count={message.noteCount} preview={message.notePreview} /> : null}
+					{message.noteCount ? <PluginSlot name="mail.list.note" variant="popover" messageId={message.id} conversationKey={JSON.stringify([message.mailboxId, message.threadId ?? message.id])} count={message.noteCount} preview={message.notePreview} /> : null}
 				</span>
 				<Link
 					href={href}

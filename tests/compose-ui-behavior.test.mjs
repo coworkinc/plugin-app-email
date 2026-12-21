@@ -51,7 +51,7 @@ test("submitting the new-template dialog does not submit the surrounding compose
 });
 
 test("notes popover closes on Escape inside it, but not from a dialog opened over it", async (t) => {
-	const { MessageNotesPopover } = await loadComponent("packages/plugin-app-email/src/system/components/messages/message-notes-popover.tsx", {
+	const { MessageNotesPopover } = await loadComponent("packages/plugin-email-notes/src/components/message-notes-popover.tsx", {
 		"@/components/icons": `export function Note() { return null; }`,
 		"@/components/language-provider": language,
 		"./conversation-notes-context": `

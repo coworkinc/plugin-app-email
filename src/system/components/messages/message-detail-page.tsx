@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, Cloud, ExternalLink } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { formatUserDate } from "@mailflare/plugin-sdk/host/lib/time/utils";
+import { Tooltip } from "@mailflare/plugin-sdk/host/design-system";
 import { markMessageRead } from "../mark-read";
 import { useSelectedMailbox } from "@mailflare/plugin-sdk/host/components/mailbox-provider";
 import { ContactDetailsTrigger } from "../contacts/contact-details";
@@ -24,11 +25,11 @@ import { PreviousMessage } from "../previous-message";
 import { ConversationThread } from "./conversation-thread";
 import { getConversationSender } from "./conversation-thread-utils";
 import { ConversationLabels } from "../labels/conversation-labels";
-import { ConversationNotes } from "./conversation-notes";
-import { ConversationNotesProvider } from "./conversation-notes-context";
+import { ConversationNotesControlsProvider, ConversationNotesSlot } from "./conversation-notes-slot";
 import { MessageDetailNavigation } from "./message-detail-navigation";
 import { MessageReadingHeaderButton } from "./message-reading-header-button";
 import { ScheduledSendBanner } from "./scheduled-send-banner";
+import { FailedDelivery } from "./failed-delivery";
 import { formatScheduledSendTime } from "@mailflare/plugin-sdk/host/components/messages/scheduled-send-utils";
 import { QuotedEmailToggle } from "./quoted-email-toggle";
 import { ThreadMessageActions } from "./thread-message-actions";
@@ -320,7 +321,17 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
     : formatUserDate(message.createdAt, withTime
       ? { month: "short", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }
       : { month: "short", day: "2-digit", year: "numeric" });
-  return (<ConversationNotesProvider key={message.threadId ?? message.id} messageId={message.id} conversationKey={JSON.stringify([message.mailboxId, message.threadId ?? message.id])} emails={noteEmails}>
+  const dayOptions: Intl.DateTimeFormatOptions = { year: "numeric", month: "2-digit", day: "2-digit" };
+  const isSameDay = formatUserDate(message.createdAt, dayOptions) === formatUserDate(new Date(), dayOptions);
+  const headerDate = scheduledAt
+    ? messageDate(true)
+    : isSameDay
+      ? formatUserDate(message.createdAt, { hour: "2-digit", minute: "2-digit", hour12: true })
+      : messageDate(false);
+  const headerDateFull = scheduledAt
+    ? messageDate(true)
+    : `${messageDate(false)} - ${formatUserDate(message.createdAt, { hour: "2-digit", minute: "2-digit", hour12: true })}`;
+  return (<ConversationNotesControlsProvider key={message.threadId ?? message.id}>
 
     <div className={clsx("flex py-2 h-12 items-center px-2 border-b sticky top-0 bg-white z-40 gap-3", scrolled ? "border-neutral-200" : "border-transparent")}>
       <MessageReadingHeaderButton />
@@ -360,7 +371,10 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
         <ConversationLabels messageId={message.id} className="ml-2 align-middle" />
       </h1>
       <MessageInviteCard key={message.id} messageId={message.id} hasCalendarAttachment={!!findInviteAttachment(attachments)} className={clsx("sm:ml-[var(--reader-indent,30px)] mx-4 mb-3 sm:mr-6")} />
-      <ConversationNotes
+      <ConversationNotesSlot
+        messageId={message.id}
+        conversationKey={JSON.stringify([message.mailboxId, message.threadId ?? message.id])}
+        emails={noteEmails}
         className={clsx("sm:pl-[var(--reader-indent,30px)] px-4 sm:pr-6")}
       />
       {/* <div className="px-6">
@@ -453,7 +467,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <p className="hidden text-xs text-neutral-500 sm:block">{messageDate(true)}</p>
+              <Tooltip label={headerDateFull}><p className="hidden text-xs text-neutral-500 sm:block">{headerDate}</p></Tooltip>
               <ThreadMessageActions
                 message={currentThreadMessage}
                 mailboxId={message.mailboxId}
@@ -473,6 +487,9 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
           />
 
           {scheduledAt && <div className="px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)]"><ScheduledSendBanner messageId={message.id} scheduledAt={scheduledAt} onRescheduled={(next) => setData((current) => current ? { ...current, scheduledAt: next } : current)} /></div>}
+          {message.direction === "outbound" && (message.status === "failed" || message.deliveryFailure) && (
+            <FailedDelivery messageId={message.id} failure={message.deliveryFailure} className="mx-4 mb-4 sm:ml-8" />
+          )}
           <div className="prose max-w-none px-4 text-neutral-900 sm:px-0 sm:pl-[var(--reader-indent,30px)]">
             {bodyError ? (
               <div role="alert" className="not-prose rounded-lg border border-neutral-200 bg-neutral-50 p-4">
@@ -597,7 +614,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
       message={message}
       messageMeta={message}
     />
-  </ConversationNotesProvider>
+  </ConversationNotesControlsProvider>
   );
 }
 

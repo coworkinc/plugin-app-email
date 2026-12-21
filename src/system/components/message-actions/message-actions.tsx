@@ -13,7 +13,7 @@ import { useCompose } from "@mailflare/plugin-sdk/host/components/compose/compos
 import { MessageSourceDialog } from "../messages/message-source-dialog";
 import { useMessageListVisibility } from "../messages/message-list-visibility";
 import { useAutoAdvance } from "../messages/message-detail-navigation";
-import { useConversationNotes } from "../messages/conversation-notes-context";
+import { useConversationNotes } from "../messages/conversation-notes-slot";
 import { MessageSnoozeDialog } from "./message-snooze-dialog";
 import { MessageLabelsDialog } from "../labels/message-labels-dialog";
 import { requestUnsubscribe } from "@mailflare/plugin-sdk/host/components/messages/unsubscribe-button-utils";
@@ -343,7 +343,7 @@ export function MessageActions({
 		});
 	}
 	if (notes) {
-		const noteCount = notes.notes.length;
+		const noteCount = notes.total;
 		inlineActions.push({
 			id: "notes",
 			label: noteCount > 0 ? t("note.count", { count: noteCount }) : t("note.add"),

@@ -21,7 +21,7 @@ import {
 	runSingleMessageAction,
 } from "@mailflare/plugin-sdk/host/components/message-actions/utils";
 import { toggleMessageStar } from "./message-list-row-actions-utils";
-import { useConversationNotes } from "./conversation-notes-context";
+import { useConversationNotes } from "./conversation-notes-slot";
 import type { ThreadMessageActionsProps } from "./thread-message-actions-types";
 import type { ReplyMode } from "@mailflare/plugin-sdk/host/components/message-actions/types";
 
@@ -35,7 +35,7 @@ export function ThreadMessageActions({
 	const { t } = useLanguage();
 	const { openPreparedDraft } = useCompose();
 	const notes = useConversationNotes();
-	const noteCount = notes?.notes.filter((note) => note.messageId === message.id).length ?? 0;
+	const noteCount = notes?.countFor(message.id) ?? 0;
 	const [starred, setStarred] = useState(message.starred);
 	const [sourceOpen, setSourceOpen] = useState(false);
 	const [pending, setPending] = useState(false);

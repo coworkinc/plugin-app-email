@@ -8,7 +8,7 @@ import { useCurrentUser } from "@mailflare/plugin-sdk/host/hooks/use-current-use
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/design-system";
 
-type CheckedDomain = { id: string; hostname: string; dnsSkipped?: boolean; dnsReady?: boolean | null };
+type CheckedDomain = { id: string; hostname: string; dnsSkipped?: boolean; dnsReady?: boolean | null; dnsCheckIgnored?: boolean };
 
 async function fetchCheckedDomains(): Promise<CheckedDomain[] | null> {
 	try {
@@ -22,7 +22,7 @@ async function fetchCheckedDomains(): Promise<CheckedDomain[] | null> {
 }
 
 /** A failed lookup says nothing, so only a domain added with DNS skipped is still warned about then. */
-const needsDns = (domain: CheckedDomain) => domain.dnsReady === false || (domain.dnsReady !== true && !!domain.dnsSkipped);
+const needsDns = (domain: CheckedDomain) => !domain.dnsCheckIgnored && (domain.dnsReady === false || (domain.dnsReady !== true && !!domain.dnsSkipped));
 
 function patchDomain(id: string, body: { dnsSkipped: false; verify?: boolean }) {
 	return authFetch(`/api/domains/${id}`, {
