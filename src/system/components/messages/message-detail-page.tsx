@@ -247,6 +247,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
     : null;
   const fromName = headerParties?.fromName ?? "";
   const fromAddress = headerParties?.fromAddress ?? "";
+  const fromSuffix = <span className="ml-1 hidden text-xs font-normal text-neutral-500 sm:inline">&lt;{fromAddress}&gt;</span>;
   const ownAddresses = messageMailbox
     ? messageMailbox.senderAddresses?.length
       ? messageMailbox.senderAddresses
@@ -421,18 +422,17 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
                 <p className="text-neutral-900 mt-1.25 flex flex-row items-center gap-1 w-full overflow-hidden">
                   {/* Name and address keep their full width; the button is clipped first. */}
                   <span className="max-w-full shrink-0 truncate">
-                    <b className="[&_button]:max-w-full [&_button]:truncate [&_button]:align-bottom">
-                      {message.direction === "inbound" ? (
-                        <ContactDetailsTrigger
-                          mailboxId={message.mailboxId}
-                          address={message.fromAddr}
-                          name={fromName}
-                        />
-                      ) : (
-                        fromName
-                      )}
-                    </b>
-                    <span className="ml-1 hidden text-sm text-neutral-500 sm:inline">&lt;{fromAddress}&gt;</span>
+                    {message.direction === "inbound" ? (
+                      <ContactDetailsTrigger
+                        mailboxId={message.mailboxId}
+                        address={message.fromAddr}
+                        name={fromName}
+                        className="max-w-full truncate align-bottom text-sm font-semibold"
+                        suffix={fromSuffix}
+                      />
+                    ) : (
+                      <span className="text-sm font-semibold">{fromName}{fromSuffix}</span>
+                    )}
                   </span>
                   {canUnsubscribe && unsubBannerDismissed && (
                     <span className="shrink-0">

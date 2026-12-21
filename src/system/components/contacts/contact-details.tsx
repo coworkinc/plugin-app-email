@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { formatUserDate } from "@mailflare/plugin-sdk/host/lib/time/utils";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
@@ -27,7 +27,11 @@ export function ContactDetailsTrigger({
 	name,
 	label,
 	className,
-}: ContactDetailsTriggerProps) {
+	suffix,
+}: ContactDetailsTriggerProps & {
+	/** Shown after the name, inside the same click area. Turns off the hover underline. */
+	suffix?: ReactNode;
+}) {
 	const { t } = useLanguage();
 	const [open, setOpen] = useState(false);
 	const visibleLabel = label ?? name;
@@ -87,16 +91,17 @@ export function ContactDetailsTrigger({
 		}
 	}
 
-	if (!mailboxId) return <span className={className}>{shownName}</span>;
+	if (!mailboxId) return <span className={className}>{shownName}{suffix}</span>;
 
 	return (
 		<>
 			<button
 				type="button"
 				onClick={() => handleOpenChange(true)}
-				className={`${className ?? ""} rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200`}
+				className={`${className ?? ""} rounded-sm text-left ${suffix ? "" : "hover:underline"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200`}
 			>
 				{shownName}
+				{suffix}
 			</button>
 			<Dialog open={open} onOpenChange={handleOpenChange}>
 				<DialogContent>
