@@ -6,11 +6,12 @@ import { confirmDestructive, alertDialog } from "@mailflare/plugin-sdk/host/comp
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import { Archive, Calendar04, ChevronLeft, ChevronRight, ListFilter, Mail, MailOpen, Star, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
+import { Archive, Calendar04, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Mail, MailOpen, Star, Trash2, X } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
 import { Checkbox } from "@mailflare/plugin-sdk/host/components/ui/checkbox";
 import { Tooltip } from "@mailflare/plugin-sdk/host/components/ui/tooltip";
+import { ToolbarButton, ToolbarDivider } from "@mailflare/plugin-sdk/host/design-system";
 import { useMailSearch } from "@mailflare/plugin-sdk/host/components/mail-search/mail-search-context";
 import { useSelectedMailbox } from "@mailflare/plugin-sdk/host/components/mailbox-provider";
 import { SELECTED_MAILBOX_STORAGE_KEY } from "@mailflare/plugin-sdk/host/components/mailbox-provider-utils";
@@ -35,6 +36,7 @@ import { MessageListRowActions } from "./message-list-row-actions";
 import { dispatchMessageCountsDelta, toggleMessageStar } from "./message-list-row-actions-utils";
 import { useMessageNavigation } from "./message-navigation";
 import { rememberOpenedUnreadMessage } from "./message-detail-navigation-utils";
+import { ReadingLayoutMenu, useReaderHeaderEnd } from "./reading-layout-menu";
 import { useConversationView } from "@mailflare/plugin-sdk/host/components/messages/use-conversation-view";
 import { PluginListIndicators } from "../../plugins/list-indicators";
 import { LabelChips } from "../labels/label-chips";
@@ -68,6 +70,93 @@ import { canMoveCategory, moveTargetFor, showsPromotionChip } from "@mailflare/p
 import { hasActivePromotions, mergeUnreadDeltas, negateUnreadDeltas, unreadDeltas, type UnreadDeltas } from "@mailflare/plugin-sdk/host/lib/promotions/ui-utils";
 
 const pageSize = 25;
+
+type MessageSectionPagerProps = {
+	offset: number;
+	shown: number;
+	total: number;
+	/** Leave out for a list that scrolls instead of paging. */
+	onOffsetChange?: (offset: number) => void;
+	disabled: boolean;
+};
+
+/** Splashes a section header each time its section opens or closes, however it was toggled. */
+function useSectionFlash(open: boolean, section: "unread" | "rest") {
+	const ref = useRef<HTMLDivElement>(null);
+	const previous = useRef({ open, section });
+	useEffect(() => {
+		const last = previous.current;
+		previous.current = { open, section };
+		// A header that only switched to the other section was not toggled.
+		if (last.section !== section || last.open === open) return;
+		ref.current?.animate([{ backgroundColor: "var(--color-surface-muted)" }, { backgroundColor: "transparent" }], { duration: 500, easing: "ease-out" });
+	}, [open, section]);
+	return ref;
+}
+
+/** Range and page arrows of an Inbox section. */
+function MessageSectionPager({ offset, shown, total, onOffsetChange, disabled }: MessageSectionPagerProps) {
+	const { t } = useLanguage();
+	// A paged section that fits on one page needs no range or arrows.
+	if (total === 0 || (onOffsetChange && total <= pageSize)) return null;
+	return (
+		<div className="flex items-center gap-1 text-neutral-500">
+			<span className="whitespace-nowrap text-xs">
+				{onOffsetChange ? t("list.range", { from: offset + 1, to: offset + shown, total }) : total}
+			</span>
+			{onOffsetChange && (
+				<>
+					<Button variant="round" size="round" disabled={disabled || offset === 0} onClick={() => onOffsetChange(Math.max(offset - pageSize, 0))} aria-label={t("list.previousPage")}>
+						<ChevronLeft size={18} />
+					</Button>
+					<Button variant="round" size="round" disabled={disabled || offset + shown >= total} onClick={() => onOffsetChange(offset + pageSize)} aria-label={t("list.nextPage")}>
+						<ChevronRight size={18} />
+					</Button>
+				</>
+			)}
+		</div>
+	);
+}
+
+/**
+ * Title of an Inbox section. The caret sits where the row checkboxes are and
+ * turns into one on hover, which selects the section's messages.
+ */
+function MessageSectionToggle({ title, showTitle = true, open, onToggle, messages, selectedIds, onSelect, compact }: {
+	title: string;
+	showTitle?: boolean;
+	open: boolean;
+	onToggle: () => void;
+	messages: Message[];
+	selectedIds: Set<string>;
+	onSelect: (selected: boolean) => void;
+	compact: boolean;
+}) {
+	const { t } = useLanguage();
+	const Chevron = open ? ChevronUp : ChevronDown;
+	const someSelected = messages.some((message) => selectedIds.has(message.id));
+	const allSelected = messages.length > 0 && messages.every((message) => selectedIds.has(message.id));
+	return (
+		// The gap puts the title over the row's star, or over its text in the narrow list.
+		<div className={clsx("group/section flex min-w-0 items-center", compact ? "gap-4" : "gap-7")}>
+			<span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+				<Checkbox
+					checked={allSelected}
+					disabled={messages.length === 0}
+					onChange={(event) => onSelect(event.target.checked)}
+					className={clsx("peer absolute opacity-0 focus-visible:opacity-100 group-hover/section:opacity-100 disabled:group-hover/section:opacity-50", someSelected && "opacity-100")}
+					aria-label={`${t("list.selectAll")}: ${title}`}
+				/>
+				<Chevron size={18} aria-hidden="true" className={clsx("pointer-events-none absolute", someSelected ? "opacity-0" : "peer-focus-visible:opacity-0 group-hover/section:opacity-0")} />
+			</span>
+			{showTitle && (
+				<Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={onToggle} className="min-w-0 px-0 text-base font-medium text-neutral-900 hover:bg-transparent">
+					<span className="truncate">{title}</span>
+				</Button>
+			)}
+		</div>
+	);
+}
 
 function supportsRowActions(folder: MessageFolderConfig["folder"]): boolean {
 	return folder === "inbox" || folder === "promotions" || folder === "snoozed" || folder === "archived" || folder === "spam" || folder === "trash";
@@ -218,7 +307,9 @@ function MessageListRowComponent({
 					? "border-l-blue-600 [--row-bg:var(--color-blue-50)]"
 					: selected
 						? "border-l-transparent [--row-bg:var(--color-neutral-50)]"
-						: "border-l-transparent [--row-bg:var(--color-white)] hover:[--row-bg:var(--color-neutral-50)] focus-within:[--row-bg:var(--color-neutral-50)]"
+						: unread
+							? "border-l-transparent [--row-bg:var(--color-white)] hover:[--row-bg:var(--color-neutral-50)] hover:shadow-sm focus-within:[--row-bg:var(--color-neutral-50)]"
+							: "border-l-transparent [--row-bg:var(--color-neutral-50)] hover:shadow-sm"
 					} ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
 				draggable={draggable}
 				onDragStart={(event) => {
@@ -311,7 +402,7 @@ function MessageListRowComponent({
 	}
 
 	const className =
-		`group relative grid min-h-10 w-full grid-cols-[24px_32px_minmax(160px,80px)_1fr_auto] items-center gap-3 px-6 text-left text-sm hover:z-10 hover:bg-[#f2f6fc] hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-blue-600 ${active || selected || opening ? "bg-blue-50" : ""
+		`group relative grid min-h-10 w-full grid-cols-[24px_32px_minmax(160px,80px)_1fr_auto] items-center gap-3 px-6 text-left text-sm hover:z-10 hover:bg-[#f2f6fc] hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-blue-600 ${active || selected || opening ? "bg-blue-50" : unread ? "bg-white" : "bg-[#f2f6fc]"
 		} ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`;
 	const content = (
 		<>
@@ -448,13 +539,17 @@ export function MessageFolderPage({
 	const [internalSelectedMessages, setInternalSelectedMessages] = useState<
 		Array<{ id: string; read: boolean }>
 	>([]);
-	const [internalUnreadOnly, setInternalUnreadOnly] = useState(false);
+	const [internalUnreadOnly] = useState(false);
 	const [pendingBulkAction, setPendingBulkAction] = useState(false);
 	const [emptyingFolder, setEmptyingFolder] = useState(false);
 	const [actionError, setActionError] = useState<string | null>(null);
 	const [openingMessageId, setOpeningMessageId] = useState<string | null>(null);
 	const openingTimer = useRef<number | null>(null);
 	const [conversationView] = useConversationView();
+	// In two columns the layout menu sits in the reader's header instead.
+	const menuInReader = !!useReaderHeaderEnd();
+	// Padded like the reader's header, so the button stays put when the layout changes.
+	const showsLayoutMenu = config.folder === "inbox" && !config.folderId && !isMobile && !menuInReader;
 	const visibleOpeningMessageId = openingMessageId === selectedMessageId ? null : openingMessageId;
 	const todayKey = getTodayKey();
 
@@ -473,14 +568,28 @@ export function MessageFolderPage({
 	const selectedMessages = listState?.selectedMessages ?? internalSelectedMessages;
 	const setSelectedMessages = listState?.setSelectedMessages ?? setInternalSelectedMessages;
 	const unreadOnly = listState?.unreadOnly ?? internalUnreadOnly;
-	const setUnreadOnly = listState?.setUnreadOnly ?? setInternalUnreadOnly;
 	// The split-view list scrolls continuously; the full-width list is paged.
 	const lazy = compact;
+	// The plain Inbox is split into Unread and Everything else; searching or filtering shows one list.
+	const sectioned = config.folder === "inbox" && !config.folderId && !config.labelId && !unreadOnly && !query.trim();
+	const readFilter = unreadOnly ? "unread" as const : sectioned ? "read" as const : "all" as const;
+	const [unreadOpen, setUnreadOpen] = useState(true);
+	const [readOpen, setReadOpen] = useState(true);
+	/** Everything else has scrolled to the top, so the list header shows it in place of Unread. */
+	const [restStuck, setRestStuck] = useState(false);
+	const headerOpen = restStuck ? readOpen : unreadOpen;
+	const setHeaderOpen = restStuck ? setReadOpen : setUnreadOpen;
+	const topHeaderRef = useSectionFlash(headerOpen, restStuck ? "rest" : "unread");
+	const readHeaderRef = useSectionFlash(readOpen, "rest");
+	const unreadKey = [selectedMailbox?.id ?? "", grouped].join("\u0000");
+	const [unreadPage, setUnreadPage] = useState({ key: unreadKey, offset: 0 });
+	const unreadOffset = unreadPage.key === unreadKey ? unreadPage.offset : 0;
+	const setUnreadOffset = useCallback((next: number) => setUnreadPage({ key: unreadKey, offset: next }), [unreadKey]);
 	const listFilters = {
 		query,
 		limit: pageSize,
 		offset: lazy ? 0 : offset,
-		read: unreadOnly ? "unread" as const : "all" as const,
+		read: readFilter,
 		group: grouped ? "thread" as const : undefined,
 		labelId: config.labelId,
 	};
@@ -492,13 +601,28 @@ export function MessageFolderPage({
 			query,
 			limit: pageSize,
 			offset: lazy ? 0 : offset,
-			read: unreadOnly ? "unread" : "all",
+			read: readFilter,
 			group: grouped ? "thread" : undefined,
 			labelId: config.labelId,
 		});
 		void fetchMessageList(params).catch(() => {});
-	}, [config.folder, config.folderId, config.labelId, grouped, lazy, mailboxesLoading, offset, query, unreadOnly]);
+	}, [config.folder, config.folderId, config.labelId, grouped, lazy, mailboxesLoading, offset, query, readFilter]);
 	const { messages: firstPage, isLoading, total, messageTotal, limit, updateMessages: updateFirstPage } = useMessages(config.folder, selectedMailbox?.id, listFilters, !mailboxesLoading, config.folderId);
+	// Beside the reader, an opened message is read but stays under Unread until the view changes.
+	const keptUnreadRef = useRef(new Set<string>());
+	useLayoutEffect(() => {
+		keptUnreadRef.current.clear();
+	}, [unreadKey, unreadOffset, query, sectioned, compact]);
+	const { messages: unreadMessages, isLoading: unreadLoading, total: unreadTotal, messageTotal: unreadMessageTotal, updateMessages: updateUnread } = useMessages(config.folder, selectedMailbox?.id, { ...listFilters, read: "unread", offset: unreadOffset }, sectioned && !mailboxesLoading, config.folderId, keptUnreadRef);
+	const unreadIdSet = useMemo(() => new Set(sectioned ? unreadMessages.map((message) => message.id) : []), [sectioned, unreadMessages]);
+	const keepUnread = useCallback((messageId: string) => {
+		if (compact && unreadIdSet.has(messageId)) keptUnreadRef.current.add(messageId);
+	}, [compact, unreadIdSet]);
+	// Also covers opening by keyboard or auto-advance, not only a click on the row.
+	useLayoutEffect(() => {
+		if (selectedMessageId) keepUnread(selectedMessageId);
+	}, [selectedMessageId, keepUnread]);
+	const listLoading = isLoading || (sectioned && unreadLoading);
 	const viewKey = [query, selectedMailbox?.id ?? "", config.folder, config.folderId ?? "", config.labelId ?? "", grouped, unreadOnly].join("\u0000");
 	const [loadedPages, setLoadedPages] = useState<{ key: string; pages: Record<number, MessageListPageData> }>({ key: viewKey, pages: {} });
 	const pages = useMemo(() => lazy && loadedPages.key === viewKey ? loadedPages.pages : {}, [lazy, loadedPages, viewKey]);
@@ -510,17 +634,26 @@ export function MessageFolderPage({
 			return { key: viewKey, pages: next };
 		});
 	}, [viewKey]);
+	/** The loaded rows of the main list (Everything else, when the Inbox is split). */
+	const restMessages = useMemo(() => {
+		const later = Object.keys(pages).map(Number).sort((a, b) => a - b).flatMap((index) => pages[index].messages);
+		return later.length === 0 ? firstPage : [...firstPage, ...later];
+	}, [firstPage, pages]);
 	/** Every loaded message. A page boundary can briefly repeat a row while pages refetch. */
 	const messages = useMemo(() => {
-		const later = Object.keys(pages).map(Number).sort((a, b) => a - b).flatMap((index) => pages[index].messages);
-		if (later.length === 0) return firstPage;
-		return Array.from(new Map([...firstPage, ...later].map((message) => [message.id, message])).values());
-	}, [firstPage, pages]);
+		// A collapsed section is not on screen, so it is not part of select-all.
+		const unreadShown = sectioned && unreadOpen ? unreadMessages : [];
+		const rest = !sectioned || readOpen ? restMessages : [];
+		if (rest === firstPage && unreadShown.length === 0) return rest;
+		return Array.from(new Map([...unreadShown, ...rest].map((message) => [message.id, message])).values());
+	}, [firstPage, restMessages, sectioned, unreadOpen, readOpen, unreadMessages]);
 	const updateMessages = useCallback((updater: (current: Message[]) => Message[]) => {
 		updateFirstPage(updater);
+		updateUnread(updater);
 		for (const page of Object.values(pages)) page.updateMessages(updater);
-	}, [updateFirstPage, pages]);
+	}, [updateFirstPage, updateUnread, pages]);
 	const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+	const [listScrolled, setListScrolled] = useState(false);
 	useEffect(() => {
 		if (scrollElement) scrollElement.scrollTop = 0;
 	}, [viewKey, scrollElement]);
@@ -536,7 +669,7 @@ export function MessageFolderPage({
 	}), [accessibleMailboxes, config.folder, config.folderId, counts.promotionModes]);
 	// Promotions with every mailbox off is empty by design; say so and point at the setting.
 	const promotionsOff = config.folder === "promotions" && !mailboxesLoading && !countsLoading && !hasActivePromotions(counts.promotionModes);
-	usePageLoading(mailboxesLoading || isLoading, true);
+	usePageLoading(mailboxesLoading || listLoading, true);
 	const headerIcons = config.headerIcons ?? [];
 	const hasActiveFilters = !!query.trim();
 	const labelKey = config.labelId ?? config.folderId;
@@ -597,19 +730,25 @@ export function MessageFolderPage({
 	}, [title, config.folder, config.folderId, mailboxAddress, mailboxesLoading, titleTotal, titleUnread]);
 
 	useEffect(() => {
-		if (isLoading) return;
+		if (listLoading) return;
 		setSelectedMessages((current) => {
 			const remaining = current.filter((item) => messages.some((message) => message.id === item.id));
 			return remaining.length === current.length ? current : remaining;
 		});
-	}, [messages, isLoading, setSelectedMessages]);
+	}, [messages, listLoading, setSelectedMessages]);
 
 	useEffect(() => {
-		if (lazy || isLoading || messages.length > 0) return;
+		if (lazy || isLoading || firstPage.length > 0) return;
 		const nextOffset = getEmptyPageOffset(offset, total, limit);
 		if (nextOffset === null) return;
 		setOffset(nextOffset);
-	}, [lazy, isLoading, offset, messages.length, total, limit, setOffset]);
+	}, [lazy, isLoading, offset, firstPage.length, total, limit, setOffset]);
+
+	useEffect(() => {
+		if (!sectioned || unreadLoading || unreadMessages.length > 0) return;
+		const nextOffset = getEmptyPageOffset(unreadOffset, unreadTotal, pageSize);
+		if (nextOffset !== null) setUnreadOffset(nextOffset);
+	}, [sectioned, unreadLoading, unreadMessages.length, unreadOffset, unreadTotal, setUnreadOffset]);
 
 	const updateSelectedMessage = useCallback((messageId: string, selected: boolean) => {
 		const message = messages.find((item) => item.id === messageId);
@@ -645,15 +784,15 @@ export function MessageFolderPage({
 		if (removesOpenMessage && isCurrentMessageRoute(config.hrefPrefix, currentSelectedMessageId)) router.push(config.hrefPrefix);
 	}, [config.folder, config.folderId, config.hrefPrefix, router]);
 
-	function toggleAllVisible(selected: boolean) {
-		const visibleIds = new Set(messages.map((message) => message.id));
+	function toggleAllVisible(selected: boolean, rows: Message[] = messages) {
+		const visibleIds = new Set(rows.map((message) => message.id));
 		setSelectedMessages((current) => {
 			if (!selected) {
 				return current.filter((message) => !visibleIds.has(message.id));
 			}
 
 			const next = new Map(current.map((message) => [message.id, message]));
-			for (const message of messages) {
+			for (const message of rows) {
 				next.set(message.id, { id: message.id, read: message.read && !(message.threadUnread ?? 0), threadMessageIds: message.threadMessageIds });
 			}
 			return Array.from(next.values());
@@ -766,6 +905,14 @@ export function MessageFolderPage({
 		/>
 	);
 
+	/** A click on a header's empty space opens or closes its section; its buttons and menus keep their own job. */
+	function onHeaderClick(event: MouseEvent<HTMLDivElement>, toggle: (next: (current: boolean) => boolean) => void) {
+		const target = event.target as Element;
+		// Menus render outside the header but their clicks still bubble here.
+		if (!event.currentTarget.contains(target) || target.closest("button, input, a")) return;
+		toggle((current) => !current);
+	}
+
 	const renderRow = (message: Message) => (
 		<MessageListRow
 			key={message.id}
@@ -774,7 +921,7 @@ export function MessageFolderPage({
 			selected={selectedIdSet.has(message.id)}
 			active={message.id === selectedMessageId}
 			opening={message.id === visibleOpeningMessageId}
-			onOpening={markMessageOpening}
+			onOpening={(messageId) => { keepUnread(messageId); markMessageOpening(messageId); }}
 			compact={compact || isMobile}
 			currentAccountName={currentAccountName}
 			onSelectedChange={updateSelectedMessage}
@@ -788,106 +935,144 @@ export function MessageFolderPage({
 		/>
 	);
 
+	function updateRestStuck() {
+		const header = readHeaderRef.current;
+		setRestStuck(!!scrollElement && !!header && scrollElement.scrollTop > 0 && header.getBoundingClientRect().top <= scrollElement.getBoundingClientRect().top);
+	}
+	// Rows can load or a section close without a scroll event.
+	useLayoutEffect(updateRestStuck);
+
+	/** A row kept under Unread is not repeated under Everything else. */
+	const renderRestRow = (message: Message) => unreadIdSet.has(message.id) ? null : renderRow(message);
+
+	const headerMessages = restStuck ? restMessages : unreadMessages;
+	const restPager = readOpen && <MessageSectionPager offset={offset} shown={firstPage.length} total={total} onOffsetChange={lazy ? undefined : setOffset} disabled={isLoading} />;
+
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div className={`flex h-12 shrink-0 items-center justify-between border-b border-neutral-200 ${compact ? "px-4" : "px-4.5 md:px-6"}`}>
+			<div ref={topHeaderRef} className={`relative z-20 flex h-12 shrink-0 items-center justify-between transition-shadow ${sectioned && !headerOpen ? "border-b border-neutral-200" : ""} ${listScrolled ? "shadow-sm" : ""} ${compact ? "pl-4.5" : "pl-4.5 md:pl-6"} ${showsLayoutMenu ? "pr-2" : compact ? "pr-4.5" : "pr-4.5 md:pr-6"} ${sectioned && selectedIds.length === 0 ? "cursor-pointer" : ""}`}
+				// Not while rows are ticked: closing the section would drop the selection.
+				onClick={sectioned && selectedIds.length === 0 ? (event) => onHeaderClick(event, setHeaderOpen) : undefined}
+			>
 				{selectedMessageId ? <h2 className="sr-only">{title}</h2> : <h1 className="sr-only">{title}</h1>}
 				<div className="flex min-w-0 flex-1 items-center gap-2">
-					<Tooltip label={t("list.selectAll")}>
-						<Checkbox
-							checked={allVisibleSelected}
-							disabled={messages.length === 0}
-							onChange={(event) => toggleAllVisible(event.target.checked)}
-							className="h-4 w-4 shrink-0 rounded border-neutral-300 mr-1"
-							aria-label={t("list.selectAll")}
+					{!sectioned && (
+						<Tooltip label={t("list.selectAll")}>
+							<Checkbox
+								checked={allVisibleSelected}
+								disabled={messages.length === 0}
+								onChange={(event) => toggleAllVisible(event.target.checked)}
+								className="h-4 w-4 shrink-0 rounded border-neutral-300 mr-1"
+								aria-label={t("list.selectAll")}
+							/>
+						</Tooltip>
+					)}
+					{/* The margins below put the first action icon over the row's star. */}
+					{sectioned && (
+						<MessageSectionToggle
+							title={t(restStuck ? "list.sectionRest" : "list.sectionUnread")}
+							showTitle={selectedIds.length === 0 || compact}
+							open={headerOpen}
+							onToggle={() => setHeaderOpen((current) => !current)}
+							messages={headerMessages}
+							selectedIds={selectedIdSet}
+							// A tick on a closed section opens it, so the selection is visible.
+							onSelect={(selected) => { setHeaderOpen(true); toggleAllVisible(selected, headerMessages); }}
+							compact={compact || isMobile}
 						/>
-					</Tooltip>
+					)}
 					{/* {!compact && refreshButton} */}
 					{selectedIds.length > 0 && !compact ? (
-						<BulkMessageToolbar
-							selectedCount={selectedIds.length}
-							hasUnreadSelection={hasUnreadSelection}
-							onAction={runSelectedActionReportingErrors}
-							onClearSelection={() => setSelectedMessages([])}
-							pending={pendingBulkAction}
-							folder={config.folderId ? undefined : config.folder}
-						/>
+						<div className={clsx("flex min-w-0 flex-1", !isMobile && (sectioned ? "ml-3" : "ml-2"))}>
+							<BulkMessageToolbar
+								selectedCount={selectedIds.length}
+								hideSelectedCount
+								hasUnreadSelection={hasUnreadSelection}
+								onAction={runSelectedActionReportingErrors}
+								onClearSelection={() => setSelectedMessages([])}
+								pending={pendingBulkAction}
+								folder={config.folderId ? undefined : config.folder}
+							/>
+						</div>
 					) : (
-						(compact || isMobile) && (
+						!sectioned && (compact || isMobile) && (
 							<p aria-hidden="true" className="min-w-0 truncate font-semibold text-neutral-900 pl-1">{title}</p>
 						)
 					)}
-					{refreshButton}
 				</div>
-				{(selectedIds.length === 0 || compact) && (
-					<div className="flex shrink-0 items-center gap-1 pl-2 text-neutral-500">
-						{!(isLoading && messageTotal === 0) && (
-							<span className="text-xs text-neutral-500 whitespace-nowrap">
-								{messageTotal === 1 ? t("list.totalOne") : t("list.total", { total: messageTotal })}
-							</span>
-						)}
-						{!lazy && (
-							<>
-								<Tooltip label={t("list.previousPage")}>
+				<div className="flex shrink-0 items-center gap-1 pl-2 text-neutral-500">
+					{(selectedIds.length === 0 || compact) && (
+						<>
+							{restStuck && restPager}
+							{sectioned && !restStuck && unreadOpen && <MessageSectionPager offset={unreadOffset} shown={unreadMessages.length} total={unreadTotal} onOffsetChange={setUnreadOffset} disabled={unreadLoading} />}
+							{!sectioned && !(isLoading && messageTotal === 0) && (
+								<span className="text-xs text-neutral-500 whitespace-nowrap">
+									{messageTotal === 1 ? t("list.totalOne") : t("list.total", { total: messageTotal })}
+								</span>
+							)}
+							{!lazy && !sectioned && (
+								<>
+									<Tooltip label={t("list.previousPage")}>
+										<Button
+											variant="round"
+											size="round"
+											disabled={offset === 0 || isLoading}
+											onClick={() => setOffset(Math.max(offset - limit, 0))}
+											aria-label={t("list.previousPage")}
+										>
+											<ChevronLeft size={18} />
+										</Button>
+									</Tooltip>
+									<Tooltip label={t("list.nextPage")}>
+										<Button
+											variant="round"
+											size="round"
+											disabled={offset + firstPage.length >= total || isLoading}
+											onClick={() => setOffset(offset + limit)}
+											aria-label={t("list.nextPage")}
+										>
+											<ChevronRight size={18} />
+										</Button>
+									</Tooltip>
+								</>
+							)}
+						</>
+					)}
+					{selectedIds.length > 0 && !compact && (
+						<>
+							<span className="whitespace-nowrap text-xs text-neutral-500">{t("common.selectedCount", { count: selectedIds.length })}</span>
+							<ToolbarButton label={t("common.clearSelection")} icon={<X size={14} />} onClick={() => setSelectedMessages([])} disabled={pendingBulkAction} />
+							<ToolbarDivider />
+						</>
+					)}
+					{refreshButton}
+					{(selectedIds.length === 0 || compact) && (
+						<>
+							{permanentDeleteFolder && (
+								<Tooltip label={getEmptyFolderLabel(permanentDeleteFolder, t)}>
 									<Button
+										type="button"
 										variant="round"
 										size="round"
-										disabled={offset === 0 || isLoading}
-										onClick={() => setOffset(Math.max(offset - limit, 0))}
-										aria-label={t("list.previousPage")}
+										aria-label={getEmptyFolderLabel(permanentDeleteFolder, t)}
+										disabled={emptyingFolder || isLoading || total === 0}
+										onClick={() => void emptyFolder()}
+										className={clsx("gap-1.5 font-medium text-red-600 hover:text-red-700", !compact && "md:w-auto md:px-3")}
 									>
-										<ChevronLeft size={18} />
+										<Trash2 size={18} />
+										{!compact && <span className="max-md:hidden">{emptyingFolder ? t("list.emptying") : getEmptyFolderLabel(permanentDeleteFolder, t)}</span>}
 									</Button>
 								</Tooltip>
-								<Tooltip label={t("list.nextPage")}>
-									<Button
-										variant="round"
-										size="round"
-										disabled={offset + messages.length >= total || isLoading}
-										onClick={() => setOffset(offset + limit)}
-										aria-label={t("list.nextPage")}
-									>
-										<ChevronRight size={18} />
-									</Button>
-								</Tooltip>
-							</>
-						)}
-						{config.folder === "inbox" && (
-							<Tooltip label={unreadOnly ? t("list.showingUnread") : t("list.showUnreadOnly")}>
-								<Button
-									type="button"
-									variant="round"
-									size="round"
-									aria-label={t("list.showUnreadOnly")}
-									aria-pressed={unreadOnly}
-									onClick={() => setUnreadOnly((current) => !current)}
-									className={unreadOnly ? "text-blue-700 before:scale-100 before:bg-blue-100 before:opacity-100" : undefined}
-								>
-									<ListFilter className="h-4 w-4" />
-								</Button>
-							</Tooltip>
-						)}
-						{permanentDeleteFolder && (
-							<Tooltip label={getEmptyFolderLabel(permanentDeleteFolder, t)}>
-								<Button
-									type="button"
-									variant="round"
-									size="round"
-									aria-label={getEmptyFolderLabel(permanentDeleteFolder, t)}
-									disabled={emptyingFolder || isLoading || total === 0}
-									onClick={() => void emptyFolder()}
-									className={clsx("gap-1.5 font-medium text-red-600 hover:text-red-700", !compact && "md:w-auto md:px-3")}
-								>
-									<Trash2 className="h-4 w-4" />
-									{!compact && <span className="max-md:hidden">{emptyingFolder ? t("list.emptying") : getEmptyFolderLabel(permanentDeleteFolder, t)}</span>}
-								</Button>
-							</Tooltip>
-						)}
-						{!compact && headerIcons.map((Icon, index) => (
-							<Icon key={index} className="h-4 w-4" />
-						))}
-					</div>
-				)}
+							)}
+							{!compact && headerIcons.map((Icon, index) => (
+								<Icon key={index} className="h-4 w-4" />
+							))}
+						</>
+					)}
+					{showsLayoutMenu && (
+						<ReadingLayoutMenu />
+					)}
+				</div>
 			</div>
 
 			{actionError && (
@@ -896,26 +1081,53 @@ export function MessageFolderPage({
 				</p>
 			)}
 
-			<div ref={setScrollElement} className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-stable">
+			<div ref={setScrollElement} onScroll={(event) => { setListScrolled(event.currentTarget.scrollTop > 0); updateRestStuck(); }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-stable">
 				{config.folder === "inbox" && !config.folderId && !config.labelId && (lazy || offset === 0) && !mailboxesLoading && <DueFollowUps mailboxId={selectedMailbox?.id} />}
-				<div role="list" aria-label={title} className="divide-y divide-neutral-100">
-					{lazy ? (
-						<MessageListPages
-							key={viewKey}
-							query={{ folder: config.folder, mailboxId: selectedMailbox?.id, folderId: config.folderId, filters: listFilters, enabled: !mailboxesLoading }}
-							pageSize={pageSize}
-							total={total}
-							firstPage={firstPage}
-							pages={pages}
-							onPageData={setPageData}
-							selectedIds={selectedIdSet}
-							scrollElement={scrollElement}
-							renderRow={renderRow}
-						/>
-					) : messages.map(renderRow)}
-				</div>
-				{isLoading && messages.length === 0 && <MessageListSkeleton compact={compact || isMobile} />}
-				{!isLoading && messages.length === 0 && promotionsOff && (
+				{sectioned && (
+					<>
+						{unreadOpen && (
+							<div className="mb-8">
+								{unreadMessages.length > 0 && (
+									<div role="list" aria-label={t("list.sectionUnread")} className="divide-y divide-neutral-200 border-b border-neutral-200">
+										{unreadMessages.map(renderRow)}
+									</div>
+								)}
+							</div>
+						)}
+						<div ref={readHeaderRef} className={`flex h-11 cursor-pointer items-center justify-between gap-2 ${restStuck ? "invisible" : ""} ${compact ? "px-4.5" : "px-4.5 md:px-6"}`} onClick={(event) => onHeaderClick(event, setReadOpen)}>
+							<MessageSectionToggle
+								title={t("list.sectionRest")}
+								open={readOpen}
+								onToggle={() => setReadOpen((current) => !current)}
+								messages={restMessages}
+								selectedIds={selectedIdSet}
+								onSelect={(selected) => { setReadOpen(true); toggleAllVisible(selected, restMessages); }}
+								compact={compact || isMobile}
+							/>
+							{restPager}
+						</div>
+					</>
+				)}
+				{(!sectioned || readOpen) && (
+					<div role="list" aria-label={title} className="divide-y divide-neutral-200">
+						{lazy ? (
+							<MessageListPages
+								key={viewKey}
+								query={{ folder: config.folder, mailboxId: selectedMailbox?.id, folderId: config.folderId, filters: listFilters, enabled: !mailboxesLoading }}
+								pageSize={pageSize}
+								total={total}
+								firstPage={firstPage}
+								pages={pages}
+								onPageData={setPageData}
+								selectedIds={selectedIdSet}
+								scrollElement={scrollElement}
+								renderRow={renderRestRow}
+							/>
+						) : restMessages.map(renderRestRow)}
+					</div>
+				)}
+				{listLoading && messages.length === 0 && <MessageListSkeleton compact={compact || isMobile} />}
+				{!listLoading && messages.length === 0 && promotionsOff && (
 					<p className="px-6 py-4 text-sm text-neutral-500">
 						{t("folder.empty.promotionsOff")}{" "}
 						<Link href="?settings=inbox" className="font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
@@ -923,7 +1135,7 @@ export function MessageFolderPage({
 						</Link>
 					</p>
 				)}
-				{!isLoading && messages.length === 0 && !promotionsOff && (
+				{!listLoading && messages.length === 0 && !promotionsOff && (!sectioned || total + unreadTotal === 0) && (
 					<p className="px-6 py-4 text-sm text-neutral-500">
 						{hasActiveFilters ? t("list.noMatch") : config.emptyTextKey ? t(config.emptyTextKey) : config.emptyText}
 					</p>

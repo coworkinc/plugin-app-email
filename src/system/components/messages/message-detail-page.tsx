@@ -100,7 +100,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
     data?.message?.status === "spam",
     !!data?.body,
   );
-  const { visible: messageListVisible } = useMessageListVisibility();
+  const { visible: messageListVisible, singleColumn } = useMessageListVisibility();
   usePageLoading(loading, true);
   const thread = useMessageThread(messageId, data?.thread ? data.message?.threadId : undefined, data?.thread);
   const mailboxes = useMailboxSenderOptions(mailboxOptions, !!data?.body && data.message?.direction === "inbound");
@@ -333,7 +333,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
     : `${messageDate(false)} - ${formatUserDate(message.createdAt, { hour: "2-digit", minute: "2-digit", hour12: true })}`;
   return (<ConversationNotesControlsProvider key={message.threadId ?? message.id}>
 
-    <div className={clsx("flex py-2 h-12 items-center px-2 border-b sticky top-0 bg-white z-40 gap-3", scrolled ? "border-neutral-200" : "border-transparent")}>
+    <div className={clsx("flex py-2 h-12 items-center px-2 transition-shadow sticky top-0 bg-white z-40 gap-3", singleColumn && "md:pl-4.25", scrolled && "shadow-sm")}>
       <MessageReadingHeaderButton />
       {/* <div className="min-w-0 flex-1" /> */}
       {/* <div className="flex items-center flex-row gap-6">
@@ -405,7 +405,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
           {canUnsubscribe && !unsubBannerDismissed && (
             <MailingListBanner messageId={message.id} onDismiss={dismissUnsubBanner} />
           )}
-          <div className="flex items-start justify-between gap-x-3 px-4 pb-2 sm:px-0 sm:pl-[78px]">
+          <div className="flex items-start justify-between gap-x-3 px-4 pb-2 sm:px-0 sm:pl-[var(--reader-name-indent,78px)]">
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <ContactAvatar
                 mailboxId={message.mailboxId}

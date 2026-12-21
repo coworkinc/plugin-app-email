@@ -3,7 +3,10 @@
 import { useState } from "react";
 import type { BulkMessageAction } from "@mailflare/plugin-sdk/host/app/api/messages/bulk/types";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
+import { useReaderHeaderEnd } from "./reading-layout-menu";
 import { BulkMessageToolbar } from "./bulk-message-toolbar";
+import { X } from "@mailflare/plugin-sdk/host/components/icons";
+import { ToolbarButton } from "@mailflare/plugin-sdk/host/design-system";
 import type { BulkMessageActionBarProps } from "@mailflare/plugin-sdk/host/components/messages/types";
 import { confirmDestructive } from "@mailflare/plugin-sdk/host/components/ui/confirm-dialog";
 import { PartialDeleteError, getPermanentDeleteConfirmText } from "@mailflare/plugin-sdk/host/lib/messages/permanent-delete-utils";
@@ -20,6 +23,7 @@ export function BulkMessageActionBar({
 	onClearSelection,
 }: BulkMessageActionBarProps) {
 	const { t } = useLanguage();
+	const headerEnd = useReaderHeaderEnd();
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const hasUnreadSelection = selectedMessages.some((message) => !message.read);
@@ -50,19 +54,25 @@ export function BulkMessageActionBar({
 		<div
 			role="region"
 			aria-label={t("common.selectedCount", { count: selectedMessages.length })}
-			className="shrink-0 border-b border-blue-100 bg-blue-50/50 px-3 py-2"
+			className="shrink-0 bg-white"
 		>
-			<div className="min-w-0 overflow-x-auto">
-				<BulkMessageToolbar
-					selectedCount={selectedMessages.length}
-					hasUnreadSelection={hasUnreadSelection}
-					onAction={runAction}
-					onClearSelection={onClearSelection}
-					pending={pending}
-					folder={folder}
-				/>
+			{/* Same height, edges and icon spacing as the reader's toolbar below, so the two rows line up. */}
+			<div className="flex h-12 items-center gap-3 px-2">
+				<div className="ml-4.5 min-w-0 flex-1 overflow-x-auto">
+					<BulkMessageToolbar
+						selectedCount={selectedMessages.length}
+						hideSelectedCount
+						hasUnreadSelection={hasUnreadSelection}
+						onAction={runAction}
+						onClearSelection={onClearSelection}
+						pending={pending}
+						folder={folder}
+					/>
+				</div>
+				<ToolbarButton label={t("common.clearSelection")} icon={<X size={14} />} onClick={onClearSelection} disabled={pending} />
+				{headerEnd}
 			</div>
-			{error && <p role="alert" className="mt-1 text-sm font-medium text-red-700">{error}</p>}
+			{error && <p role="alert" className="px-6 pb-2 text-sm font-medium text-red-700">{error}</p>}
 		</div>
 	);
 }

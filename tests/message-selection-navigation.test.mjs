@@ -127,7 +127,7 @@ export function MessageDetailNavigationProvider({ children }) { return children;
 export function useMessageNavigation() { return { onNavigate() {}, prefetch() {}, prefetchNow() {}, cancelPrefetch() {} }; }
 export function MessageListRowActions() { return null; }
 export function SwipeableRow({ children }) { return children; }
-export function useTwoColumnReading() { return [globalThis.__testTwoColumnReading !== false, () => {}]; }
+export function useReadingLayout() { return [globalThis.__testTwoColumnReading !== false ? "columns" : "rows", () => {}]; }
 `;
 
 await build({
@@ -258,15 +258,13 @@ test("opening a message keeps the selection made while no message was open", asy
 	});
 
 	assert.equal(checkedBoxes(container).length, 1, "the sidebar list keeps the selected row");
-	assert.ok(container.querySelector('[data-testid="message-detail"]'), "the focused message stays visible");
+	assert.equal(container.querySelector('[data-testid="message-detail"]'), null, "a selection replaces the focused message");
 	assert.match(container.textContent, /common\.selectedCount:1/, "the bulk action bar reports one selected message");
 
-	const clearSelection = container.querySelector('button[aria-label="common.clearSelection"]');
-	assert.ok(clearSelection, "the bulk action bar offers a way to clear the selection");
 	await act(async () => {
-		clearSelection.click();
+		rowCheckbox.click();
 	});
-	assert.ok(container.querySelector('[data-testid="message-detail"]'), "clearing the selection keeps the message visible");
+	assert.ok(container.querySelector('[data-testid="message-detail"]'), "clearing the selection brings the message back");
 	assert.equal(checkedBoxes(container).length, 0, "clearing the selection unchecks the sidebar row");
 	assert.doesNotMatch(container.textContent, /common\.selectedCount:1/, "the bulk action bar disappears");
 });

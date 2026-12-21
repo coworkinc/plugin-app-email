@@ -42,7 +42,7 @@ export function MessageListRefreshButton({ disabled = false, onError }: {
 					aria-busy={refreshing}
 					onClick={() => void refresh()}
 				>
-					<Refresh01 size={14} className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
+					<Refresh01 size={16} className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
 				</Button>
 			</Tooltip>
 			<span role="status" aria-live="polite" className="sr-only">

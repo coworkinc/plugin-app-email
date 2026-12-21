@@ -1,12 +1,12 @@
 "use client";
 
 import { createElement, useState } from "react";
-import { Ban, FileCode2, Forward, Mail, MailOpen, MoreVertical, Note, Reply, ReplyAll, Star } from "@mailflare/plugin-sdk/host/components/icons";
+import { Ban, FileCode2, FolderMove, Forward, Mail, MailOpen, MoreHorizontal, Note, Reply, ReplyAll, Star } from "@mailflare/plugin-sdk/host/components/icons";
 import { useCompose } from "@mailflare/plugin-sdk/host/components/compose/compose-context";
 import { MessageSourceDialog } from "./message-source-dialog";
 import { getOwnAddressForMessage } from "../../lib/email/reader/utils";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
-import { confirmDestructive, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Toolbar, ToolbarButton } from "@mailflare/plugin-sdk/host/design-system";
+import { confirmDestructive, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, Toolbar, ToolbarButton } from "@mailflare/plugin-sdk/host/design-system";
 import {
 	blockMessageContact,
 	prepareForwardDraft,
@@ -169,12 +169,9 @@ export function ThreadMessageActions({
 					<ToolbarButton label={t("message.reply")} disabled={pending} onClick={() => void onReply("reply")} icon={<Reply className="h-4 w-4" />} />
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
-							<ToolbarButton label={t("common.moreActions")} disabled={pending} icon={<MoreVertical className="h-4 w-4" />} />
+							<ToolbarButton label={t("common.more")} disabled={pending} icon={<MoreHorizontal weight="bold" className="h-5 w-5" />} />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent variant="raised">
-							<DropdownMenuItem icon={<Reply className="h-4 w-4" />} onSelect={() => void onReply("reply")}>
-								{t("message.reply")}
-							</DropdownMenuItem>
 							{canReplyAll && (
 								<DropdownMenuItem icon={<ReplyAll className="h-4 w-4" />} onSelect={() => void onReply("replyAll")}>
 									{t("message.replyAll")}
@@ -198,15 +195,20 @@ export function ThreadMessageActions({
 							>
 								{message.read ? t("common.markUnread") : t("common.markRead")}
 							</DropdownMenuItem>
-							{moveActions.map((item) => (
-								<DropdownMenuItem
-									key={item.action}
-									icon={createElement(item.icon, { size: 16 })}
-									onSelect={() => void onMessageAction(item.action)}
-								>
-									{t(item.labelKey)}
-								</DropdownMenuItem>
-							))}
+							<DropdownMenuSub>
+								<DropdownMenuSubTrigger icon={<FolderMove className="h-4 w-4" />}>{t("common.moveTo")}</DropdownMenuSubTrigger>
+								<DropdownMenuSubContent variant="raised" className="w-56">
+									{moveActions.map((item) => (
+										<DropdownMenuItem
+											key={item.action}
+											icon={createElement(item.icon, { size: 16 })}
+											onSelect={() => void onMessageAction(item.action)}
+										>
+											{t(item.labelKey)}
+										</DropdownMenuItem>
+									))}
+								</DropdownMenuSubContent>
+							</DropdownMenuSub>
 							{message.direction === "inbound" && mailboxId && (
 								<>
 									<DropdownMenuSeparator />

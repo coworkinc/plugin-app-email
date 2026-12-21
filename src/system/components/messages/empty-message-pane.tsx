@@ -1,13 +1,15 @@
 "use client";
 
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Forward, MoreVertical, Note, Reply, ShieldAlert, ShieldCheck, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Forward, MoreHorizontal, Note, Reply, ShieldAlert, ShieldCheck, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
+import { useReaderHeaderEnd } from "./reading-layout-menu";
 import type { EmptyMessagePaneProps } from "@mailflare/plugin-sdk/host/components/messages/types";
 
 /** The reader column before a message is opened: the reader's header, disabled, over a placeholder. */
 export function EmptyMessagePane({ folder }: EmptyMessagePaneProps) {
 	const { t } = useLanguage();
+	const headerEnd = useReaderHeaderEnd();
 	const received = folder !== "sent" && folder !== "scheduled";
 	const actions = [
 		folder === "archived"
@@ -22,11 +24,11 @@ export function EmptyMessagePane({ folder }: EmptyMessagePaneProps) {
 		{ label: t("note.add"), Icon: Note },
 		{ label: t("message.reply"), Icon: Reply },
 		{ label: t("message.forward"), Icon: Forward },
-		{ label: t("common.moreActions"), Icon: MoreVertical },
+		{ label: t("common.more"), Icon: MoreHorizontal },
 	];
 	const renderButton = ({ label, Icon }: { label: string; Icon: typeof Archive }) => (
 		<Button key={label} type="button" variant="round" size="round" aria-label={label} disabled>
-			<Icon size={16} />
+			<Icon size={Icon === MoreHorizontal ? 20 : 16} weight={Icon === MoreHorizontal ? "bold" : undefined} />
 		</Button>
 	);
 
@@ -41,6 +43,7 @@ export function EmptyMessagePane({ folder }: EmptyMessagePaneProps) {
 				<div className="flex shrink-0 items-center gap-2 text-neutral-500">
 					{renderButton({ label: t("message.nav.newer"), Icon: ChevronLeft })}
 					{renderButton({ label: t("message.nav.older"), Icon: ChevronRight })}
+					{headerEnd}
 				</div>
 			</div>
 			<div className="flex min-h-0 flex-1 items-center justify-center px-6">

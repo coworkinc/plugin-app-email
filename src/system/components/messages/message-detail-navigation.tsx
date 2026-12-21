@@ -17,6 +17,7 @@ import type { MessageNavigationResponse } from "@mailflare/plugin-sdk/host/app/a
 import type { MessageDetailNavigationContextValue, MessageDetailNavigationProps, MessageDetailNavigationProviderProps, MessageDetailNavigationSnapshot, OpenedUnreadMessages } from "./message-detail-navigation-types";
 import { getAutoAdvanceId, getMessageDetailNavigationState, takeOpenedUnreadMessage } from "./message-detail-navigation-utils";
 import { useAutoAdvanceEnabled } from "@mailflare/plugin-sdk/host/components/messages/use-auto-advance";
+import { useReaderHeaderEnd } from "./reading-layout-menu";
 import { useConversationView } from "@mailflare/plugin-sdk/host/components/messages/use-conversation-view";
 
 const NavigationContext = createContext<MessageDetailNavigationContextValue | null>(null);
@@ -122,6 +123,7 @@ export function useAutoAdvance(messageId: string): () => string | null {
 
 export function MessageDetailNavigation({ messageId, unread }: MessageDetailNavigationProps) {
 	const { t } = useLanguage();
+	const headerEnd = useReaderHeaderEnd();
 	const context = useContext(NavigationContext);
 	const recordUnread = context?.recordUnread;
 	const router = useRouter();
@@ -224,6 +226,7 @@ export function MessageDetailNavigation({ messageId, unread }: MessageDetailNavi
 					<ChevronRight size={14} strokeWidth={4} />
 				</Button>
 			</Tooltip>
+			{headerEnd}
 		</div>
 	);
 }

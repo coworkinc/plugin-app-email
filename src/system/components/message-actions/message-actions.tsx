@@ -1,9 +1,9 @@
 "use client";
 
 import { createElement, useCallback, useMemo, useState } from "react";
-import { confirmDestructive, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, Toolbar, ToolbarOverflow, type ToolbarAction } from "@mailflare/plugin-sdk/host/design-system";
+import { confirmDestructive, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, Toolbar, ToolbarOverflow, type ToolbarAction } from "@mailflare/plugin-sdk/host/design-system";
 import { usePathname, useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, Ban, BellOff, Clock, FileCode2, Inbox, Note, ShieldAlert, ShieldCheck, Tag, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
+import { Archive, ArchiveRestore, Ban, BellOff, Clock, FileCode2, FolderMove, Inbox, Mail, MailOpen, Note, ShieldAlert, ShieldCheck, Tag, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { useSelectedMailbox } from "@mailflare/plugin-sdk/host/components/mailbox-provider";
 import { useMessageCounts } from "@mailflare/plugin-sdk/host/hooks/use-message-counts";
@@ -16,6 +16,7 @@ import { useAutoAdvance } from "../messages/message-detail-navigation";
 import { useConversationNotes } from "../messages/conversation-notes-slot";
 import { MessageSnoozeDialog } from "./message-snooze-dialog";
 import { MessageLabelsDialog } from "../labels/message-labels-dialog";
+import { MessageLabelsMenu } from "../labels/message-labels-menu";
 import { requestUnsubscribe } from "@mailflare/plugin-sdk/host/components/messages/unsubscribe-button-utils";
 import { useHotkeys, useShortcuts } from "@mailflare/plugin-sdk/host/components/shortcuts";
 import type { BulkMessageAction } from "@mailflare/plugin-sdk/host/app/api/messages/bulk/types";
@@ -57,7 +58,7 @@ export function MessageActions({
 	const { t } = useLanguage();
 	const router = useRouter();
 	const { showNotice } = useCompose();
-	const { backHref: listHref } = useMessageListVisibility();
+	const { backHref: listHref, singleColumn } = useMessageListVisibility();
 	const { shortcutsEnabled } = useShortcuts();
 	const autoAdvance = useAutoAdvance(messageId);
 	const notes = useConversationNotes();
@@ -333,12 +334,33 @@ export function MessageActions({
 		group: "primary",
 		destructive: canDeleteForever,
 	});
-	if (mailboxId) {
+	inlineActions.push({
+		id: "move",
+		label: t("common.moveTo"),
+		icon: <FolderMove size={toolbarIconSize} />,
+		onSelect: () => {},
+		menu: moveActions.map((item) => (
+			<DropdownMenuItem key={item.action} icon={createElement(item.icon, { size: iconSize })} onSelect={() => void runAction(item.action)}>
+				{t(item.labelKey)}
+			</DropdownMenuItem>
+		)),
+		group: "secondary",
+	});
+	inlineActions.push({
+		id: markAction,
+		label: read ? t("common.markUnread") : t("common.markRead"),
+		icon: read ? <Mail size={toolbarIconSize} /> : <MailOpen size={toolbarIconSize} />,
+		onSelect: () => void runAction(markAction),
+		group: "secondary",
+	});
+	// With the reader alone, folders live in the menu.
+	if (mailboxId && !singleColumn) {
 		inlineActions.push({
 			id: "labels",
 			label: t("navigation.folders"),
 			icon: <Tag size={toolbarIconSize} />,
 			onSelect: () => setLabelsOpen(true),
+			submenu: <MessageLabelsMenu messageId={messageId} mailboxId={mailboxId} onManage={() => setLabelsOpen(true)} />,
 			group: "secondary",
 		});
 	}
@@ -355,14 +377,22 @@ export function MessageActions({
 	}
 
 	return (
-		<Toolbar aria-label={t("toolbar.messageActions")} className="ml-4.5 flex-1 text-fg">
+		<Toolbar aria-label={t("toolbar.messageActions")} className={singleColumn ? "ml-4.5 flex-1 text-fg md:ml-0" : "ml-4.5 flex-1 text-fg"}>
 			{(error ?? replyError) && <span role="alert" className="text-xs text-danger">{error ?? replyError}</span>}
 			<ToolbarOverflow
 				// Hints name keyboard shortcuts, so they show only while shortcuts are on.
 				actions={inlineActions.map((action) => ({ ...action, hint: shortcutsEnabled ? action.hint : undefined }))}
-				moreLabel={t("common.moreActions")}
+				moreLabel={t("common.more")}
 				disabled={disabled}
 			>
+				{mailboxId && singleColumn && (
+					<DropdownMenuSub>
+						<DropdownMenuSubTrigger icon={<Tag size={iconSize} />}>{t("navigation.folders")}</DropdownMenuSubTrigger>
+						<DropdownMenuSubContent variant="raised" className="w-56 text-fg">
+							<MessageLabelsMenu messageId={messageId} mailboxId={mailboxId} onManage={() => setLabelsOpen(true)} />
+						</DropdownMenuSubContent>
+					</DropdownMenuSub>
+				)}
 				{direction === "inbound" && status === "received" && (
 					<DropdownMenuItem icon={<Clock size={iconSize} />} onSelect={() => setSnoozeOpen(true)}>
 						{t("common.snooze")}
@@ -408,17 +438,6 @@ export function MessageActions({
 				<DropdownMenuItem icon={<FileCode2 size={iconSize} />} onSelect={() => setSourceOpen(true)}>
 					{t("message.showOriginal")}
 				</DropdownMenuItem>
-				<DropdownMenuSeparator />
-				<DropdownMenuLabel>{t("common.moveTo")}</DropdownMenuLabel>
-				{moveActions.map((item) => (
-					<DropdownMenuItem
-						key={item.action}
-						icon={createElement(item.icon, { size: iconSize })}
-						onSelect={() => void runAction(item.action)}
-					>
-						{t(item.labelKey)}
-					</DropdownMenuItem>
-				))}
 			</ToolbarOverflow>
 
 			<MessageSourceDialog messageId={messageId} open={sourceOpen} onOpenChange={setSourceOpen} />

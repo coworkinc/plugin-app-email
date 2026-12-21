@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from "react";
 import type { Message, MessageFilterOptions, MessageFolder } from "@mailflare/plugin-sdk/host/hooks/types";
 import { getMessageActionPatch } from "@mailflare/plugin-sdk/host/lib/messages/actions/definitions";
 import type { MessagesChangedDetail } from "@mailflare/plugin-sdk/host/lib/messages/change-events";
@@ -59,7 +59,7 @@ type MessageListState = {
 };
 
 type MessageListAction =
-	| { type: "loaded"; messages: Message[]; total: number; messageTotal: number; limit: number; offset: number }
+	| { type: "loaded"; messages: Message[]; total: number; messageTotal: number; limit: number; offset: number; keep?: Set<string> }
 	| { type: "update"; updater: (messages: Message[]) => Message[] }
 	| { type: "removed"; ids: Set<string> }
 	| { type: "restored"; rows: RestoredRow[] };
@@ -86,7 +86,14 @@ function withoutRemovedIds(message: Message, ids: Set<string>): Message | null {
 
 function messageListReducer(state: MessageListState, action: MessageListAction): MessageListState {
 	if (action.type === "loaded") {
-		return { messages: action.messages, total: action.total, messageTotal: action.messageTotal, limit: action.limit, offset: action.offset };
+		// Rows the reader asked to keep stay where they were, even once the filter no longer matches them.
+		const messages = [...action.messages];
+		state.messages.forEach((message, index) => {
+			if (!action.keep?.has(message.id)) return;
+			const identity = identityOf(message);
+			if (!messages.some((next) => identityOf(next) === identity)) messages.splice(Math.min(index, messages.length), 0, message);
+		});
+		return { messages, total: action.total, messageTotal: action.messageTotal, limit: action.limit, offset: action.offset };
 	}
 	if (action.type === "update") {
 		return { ...state, messages: action.updater(state.messages) };
@@ -207,6 +214,8 @@ export function useMessages(
 	filters?: MessageFilterOptions,
 	enabled = true,
 	folderId?: string | null,
+	/** Ids that a refetch must not drop. Actions that remove a message still take it out. */
+	keepRef?: RefObject<Set<string>>,
 ) {
 	// A folder switch remounts this hook, so paint the cached page immediately.
 	const [initialPage] = useState(() => (
@@ -246,6 +255,7 @@ export function useMessages(
 				if (!cancelled && currentRequest === requestNumber) {
 					dispatch({
 						type: "loaded",
+						keep: keepRef?.current,
 						messages: applyPendingToMessages(data.messages ?? []),
 						total: data.total ?? 0,
 						messageTotal: data.messageTotal ?? data.total ?? 0,
