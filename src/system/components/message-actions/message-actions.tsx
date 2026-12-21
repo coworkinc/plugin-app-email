@@ -336,6 +336,7 @@ export function MessageActions({
 	});
 	inlineActions.push({
 		id: "move",
+		menuEnd: true,
 		label: t("common.moveTo"),
 		icon: <FolderMove size={toolbarIconSize} />,
 		onSelect: () => {},
@@ -357,6 +358,7 @@ export function MessageActions({
 	if (mailboxId && !singleColumn) {
 		inlineActions.push({
 			id: "labels",
+			menuEnd: true,
 			label: t("navigation.folders"),
 			icon: <Tag size={toolbarIconSize} />,
 			onSelect: () => setLabelsOpen(true),
@@ -384,8 +386,7 @@ export function MessageActions({
 				actions={inlineActions.map((action) => ({ ...action, hint: shortcutsEnabled ? action.hint : undefined }))}
 				moreLabel={t("common.more")}
 				disabled={disabled}
-			>
-				{mailboxId && singleColumn && (
+				footer={mailboxId && singleColumn && (
 					<DropdownMenuSub>
 						<DropdownMenuSubTrigger icon={<Tag size={iconSize} />}>{t("navigation.folders")}</DropdownMenuSubTrigger>
 						<DropdownMenuSubContent variant="raised" className="w-56 text-fg">
@@ -393,6 +394,7 @@ export function MessageActions({
 						</DropdownMenuSubContent>
 					</DropdownMenuSub>
 				)}
+			>
 				{direction === "inbound" && status === "received" && (
 					<DropdownMenuItem icon={<Clock size={iconSize} />} onSelect={() => setSnoozeOpen(true)}>
 						{t("common.snooze")}

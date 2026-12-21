@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@mailflare/plugin-sdk/host/design-system";
+import { Plus, Tag } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { useCompose } from "@mailflare/plugin-sdk/host/components/compose/compose-context";
 import { setConversationLabel, useConversationLabels } from "../../lib/labels/client";
@@ -32,6 +33,7 @@ export function MessageLabelsMenu({ messageId, mailboxId, onManage }: { messageI
 			{mailboxLabels.map((label) => (
 				<DropdownMenuCheckboxItem
 					key={label.id}
+					icon={<Tag size={16} style={{ color: label.color }} />}
 					checked={appliedIds.has(label.id)}
 					disabled={pending}
 					// Stays open so several labels can be ticked.
@@ -42,7 +44,7 @@ export function MessageLabelsMenu({ messageId, mailboxId, onManage }: { messageI
 				</DropdownMenuCheckboxItem>
 			))}
 			{mailboxLabels.length > 0 && <DropdownMenuSeparator />}
-			<DropdownMenuItem onSelect={onManage}>{t("navigation.createFolder")}</DropdownMenuItem>
+			<DropdownMenuItem icon={<Plus size={16} />} onSelect={onManage}>{t("navigation.createFolder")}</DropdownMenuItem>
 		</>
 	);
 }
