@@ -1,26 +1,64 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { X } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { HeaderSearch } from "@mailflare/plugin-sdk/host/components/header-search";
 import { useMailSearch } from "@mailflare/plugin-sdk/host/components/mail-search/mail-search-context";
 import { useShortcuts } from "@mailflare/plugin-sdk/host/components/shortcuts";
+import { useSelectedMailbox } from "@mailflare/plugin-sdk/host/components/mailbox-provider";
+import { getMailboxFolders } from "@mailflare/plugin-sdk/host/lib/folders/client";
+import { labelIdFromPath, searchScope, stripScope, withScope } from "./mail-search-utils";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
 export function MailSearchInput({ mobileEnd }: { mobileEnd?: boolean }) {
 	const { t } = useLanguage();
 	const { query, setQuery } = useMailSearch();
-	const [input, setInput] = useState(query);
+	const pathname = usePathname();
+	const labelId = labelIdFromPath(pathname);
+	const { selectedMailbox, mailboxes } = useSelectedMailbox();
+	const [label, setLabel] = useState<{ id: string; name: string }>();
+	const scope = searchScope(pathname, label && label.id === labelId ? label.name : undefined);
+	const [input, setInput] = useState(() => withScope(scope, query));
+	const words = stripScope(input);
+	const mailboxIds = (selectedMailbox ? [selectedMailbox] : mailboxes).map((mailbox) => mailbox.id).join();
 	const { openCommandPalette, shortcutsEnabled, shortcutsPreferenceLoading } = useShortcuts();
 	const showShortcutHints = shortcutsEnabled && !shortcutsPreferenceLoading;
 
 	useEffect(() => {
-		const delay = input.trim() ? SEARCH_DEBOUNCE_MS : 0;
-		const timer = window.setTimeout(() => setQuery(input.trim() ? input : ""), delay);
+		const delay = words ? SEARCH_DEBOUNCE_MS : 0;
+		const timer = window.setTimeout(() => setQuery(words), delay);
 		return () => window.clearTimeout(timer);
-	}, [input, setQuery]);
+	}, [words, setQuery]);
+
+	// Another page: swap the `in:` and keep the typed words.
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- follows the address.
+		setInput((current) => withScope(scope, stripScope(current)));
+	}, [scope]);
+
+	useEffect(() => {
+		if (!labelId) return;
+		let cancelled = false;
+		const load = () => {
+			for (const id of mailboxIds ? mailboxIds.split(",") : []) {
+				getMailboxFolders<{ folders?: { id: string; name: string }[] }>(id)
+					.then((data) => {
+						const found = data.folders?.find((folder) => folder.id === labelId);
+						if (found && !cancelled) setLabel({ id: found.id, name: found.name });
+					})
+					.catch(() => {});
+			}
+		};
+		load();
+		window.addEventListener("mailflare:folders-changed", load);
+		return () => {
+			cancelled = true;
+			window.removeEventListener("mailflare:folders-changed", load);
+		};
+	}, [labelId, mailboxIds]);
 
 	return (
 		<HeaderSearch
@@ -30,12 +68,12 @@ export function MailSearchInput({ mobileEnd }: { mobileEnd?: boolean }) {
 			mobileEnd={mobileEnd}
 			placeholder={showShortcutHints ? t("search.mailHint") : t("search.mail")}
 			inputProps={{ "data-mail-search-input": "" }}
-			trailing={input ? (
+			trailing={words ? (
 				<button
 					type="button"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => {
-						setInput("");
+						setInput(withScope(scope, ""));
 						setQuery("");
 					}}
 					className="rounded-full p-1 text-neutral-500 hover:bg-blue-100 hover:text-neutral-800"

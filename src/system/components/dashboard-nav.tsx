@@ -170,7 +170,6 @@ export function DashboardNav({ className }: { className?: string }) {
     if (link.href === "/trash") {
       return {
         ...link,
-        count: getFolderNavCount("trash", counts.folders),
         onMessageDrop: (messageIds: string[]) =>
           void moveMessagesToSystemFolder(messageIds, "trash"),
       };
