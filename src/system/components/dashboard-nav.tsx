@@ -269,11 +269,8 @@ export function DashboardNav({ className }: { className?: string }) {
     }
   }
 
-  return (
-    <SidebarScaffold className={className} header={<SidebarHeader href="/inbox" />} footer={<SidebarFooter />}>
-      {composeLink && !mobile && <NavItem labelClassName="font-medium" link={composeLink} />}
-      {minimal && <hr className="mx-6 my-2 border-neutral-200/70" />}
-      <PluginSlot name="mail.navigation" fallback={<>
+  const normalMenu = (
+    <>
       <ReorderableList
         storageKey="mailflare:nav:layout"
         enabled={!minimal}
@@ -402,7 +399,14 @@ export function DashboardNav({ className }: { className?: string }) {
         }]}
       />}
       {foldersSectionOpen && foldersOverflow && <NavToggle expanded={foldersOpen} onClick={toggleFolders} />}
-      </>} />
+    </>
+  );
+
+  return (
+    <SidebarScaffold className={className} header={<SidebarHeader href="/inbox" />} footer={<SidebarFooter />}>
+      {composeLink && !mobile && <NavItem labelClassName="font-medium" link={composeLink} />}
+      {minimal && <hr className="mx-6 my-2 border-neutral-200/70" />}
+      <PluginSlot name="mail.navigation" fallback={normalMenu} normal={normalMenu} />
     </SidebarScaffold>
   );
 }
