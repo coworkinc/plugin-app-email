@@ -1,6 +1,6 @@
 import { hostAlias } from "../../../tests/helpers/host-alias.mjs";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test, { after } from "node:test";
@@ -57,30 +57,14 @@ export async function confirmDestructive(message) {
 export async function alertDialog() {}
 `;
 
+// Every icon Mailflare has, read from its sources, so a component that uses a new one still bundles.
+const iconNames = ["icons.tsx", "icons-custom.tsx"].flatMap((file) =>
+  [...readFileSync(join(root, "src/components", file), "utf8").matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]),
+);
 const iconStub = `
 import React from "react";
 function Icon(props) { return React.createElement("span", { "aria-hidden": "true", ...props }); }
-export const Archive = Icon;
-export const ArchiveRestore = Icon;
-export const CalendarClock = Icon;
-export const Calendar04 = Icon;
-export const ChevronLeft = Icon;
-export const ChevronRight = Icon;
-export const Clock = Icon;
-export const Folder = Icon;
-export const ListFilter = Icon;
-export const Mail = Icon;
-export const MailOpen = Icon;
-export const MailCheck = Icon;
-export const MoreVertical = Icon;
-export const Send = Icon;
-export const ShieldAlert = Icon;
-export const ShieldCheck = Icon;
-export const Star = Icon;
-export const Trash2 = Icon;
-export const Tag = Icon;
-export const Inbox = Icon;
-export const Undo2 = Icon;
+${iconNames.map((name) => `export const ${name} = Icon;`).join("\n")}
 `;
 
 const rowActionsUtilsStub = `
