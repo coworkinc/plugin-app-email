@@ -11,13 +11,13 @@ const mocks = {
 };
 const { app, newDatabase } = await loadApp("draft-trash", `
 	export { getMessageWithBodyForUser } from "./src/lib/email/inbound.ts";
-	export { emailGet, emailQuery } from "./packages/plugin-app-email/src/jmap/emails.ts";
-	export { currentChangeScope, emailChangesSince } from "./packages/plugin-app-email/src/jmap/changes.ts";
-	export { buildAllMailboxes } from "./packages/plugin-app-email/src/jmap/mailboxes.ts";
+	export { emailGet, emailQuery } from "./extensions/plugin-app-email/src/jmap/emails.ts";
+	export { currentChangeScope, emailChangesSince } from "./extensions/plugin-app-email/src/jmap/changes.ts";
+	export { buildAllMailboxes } from "./extensions/plugin-app-email/src/jmap/mailboxes.ts";
 	export { isOthersDraft } from "./src/lib/email/draft-access.ts";
-	export * as bulk from "./packages/plugin-app-email/src/routes/messages/bulk/route.ts";
-	export * as list from "./packages/plugin-app-email/src/routes/messages/route.ts";
-	export * as counts from "./packages/plugin-app-email/src/routes/messages/counts/route.ts";
+	export * as bulk from "./extensions/plugin-app-email/src/routes/messages/bulk/route.ts";
+	export * as list from "./extensions/plugin-app-email/src/routes/messages/route.ts";
+	export * as counts from "./extensions/plugin-app-email/src/routes/messages/counts/route.ts";
 `, { mocks });
 
 // The unified inbox plugin shows only the main inbox in all-inbox views until a user picks more; these tests are about the core views over every inbox.

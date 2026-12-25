@@ -9,6 +9,7 @@ import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-prov
 import { formatUserDate } from "@mailflare/plugin-sdk/host/lib/time/utils";
 import { Tooltip } from "@mailflare/plugin-sdk/host/design-system";
 import { markMessageRead } from "../mark-read";
+import { isPreviewMode } from "./preview-mode";
 import { useSelectedMailbox } from "@mailflare/plugin-sdk/host/components/mailbox-provider";
 import { ContactDetailsTrigger } from "../contacts/contact-details";
 import { ContactAvatar } from "@mailflare/plugin-sdk/host/components/contacts/contact-avatar";
@@ -113,7 +114,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
   const openingRead = useRef(false);
 
   function markMessageReadOnOpen(id: string) {
-    if (openingRead.current) return;
+    if (openingRead.current || isPreviewMode()) return;
     openingRead.current = true;
     void markMessageRead(id).finally(() => {
       openingRead.current = false;

@@ -122,8 +122,8 @@ function MessageListRowActionsComponent({ message, folder = "inbox", folderId, o
 		<>
 			{/* The split-view row shows the same buttons as the full-width row, centred on its last text line (the preview: 20px line, 12px row padding). */}
 			<div className={compact
-				? "pointer-events-none absolute bottom-1.5 right-2 z-10 flex h-8 items-center gap-1 bg-(--row-bg) pl-2 opacity-0 transition-opacity before:absolute before:inset-y-0 before:right-full before:w-8 before:bg-linear-to-r before:from-transparent before:to-(--row-bg) group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
-				: "pointer-events-none absolute inset-y-0 right-6 z-10 flex items-center gap-1 bg-canvas-hover pl-3 opacity-0 transition-opacity before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-16 before:bg-linear-to-r before:from-transparent before:to-canvas-hover group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"}
+				? "pointer-events-none absolute bottom-1.5 right-2 z-10 flex h-8 items-center gap-1 bg-(--row-bg) pl-2 opacity-0 transition-opacity before:absolute before:inset-y-0 before:right-full before:w-8 before:bg-linear-to-r before:from-transparent before:to-(--row-bg) group-hover:opacity-100 group-hover:[&>*]:pointer-events-auto group-focus-within:opacity-100 group-focus-within:[&>*]:pointer-events-auto"
+				: "pointer-events-none absolute inset-y-0 right-6 z-10 flex items-center gap-1 bg-canvas-hover pl-3 opacity-0 transition-opacity before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-16 before:bg-linear-to-r before:from-transparent before:to-canvas-hover group-hover:opacity-100 group-hover:[&>*]:pointer-events-auto group-focus-within:opacity-100 group-focus-within:[&>*]:pointer-events-auto"}
 			>
 				{message.hasUnsubscribe && (
 					<MessageUnsubscribeButton key={message.id} messageId={message.id} variant="row" iconOnly={compact} />

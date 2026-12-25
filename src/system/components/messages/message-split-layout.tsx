@@ -136,7 +136,7 @@ export function MessageSplitLayout({
 
 	return (
 		<MessageListStateContext.Provider value={listState}>
-		<ReaderHeaderEndContext.Provider value={(twoColumns || (!split && !narrowViewport && hasSelectedMessage)) && config.folder === "inbox" && !config.folderId ? <ReadingLayoutMenu /> : null}>
+		<ReaderHeaderEndContext.Provider value={(twoColumns || (!split && !narrowViewport && hasSelectedMessage)) ? <ReadingLayoutMenu /> : null}>
 			<div ref={containerRef} className={`h-full min-h-0 overflow-hidden ${split ? "grid" : ""}`} style={twoColumns ? { gridTemplateColumns: `${renderedListWidth}px minmax(0,1fr)` } : stacked ? { gridTemplateRows: `${renderedListHeight}px minmax(0,1fr)` } : undefined}>
 				<div
 					className={`relative h-full min-h-0 min-w-0 overflow-hidden bg-white ${listHidden ? "hidden" : twoColumns ? "border-r border-neutral-200" : stacked ? "border-b border-neutral-200" : ""}`}

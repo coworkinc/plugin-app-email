@@ -1,0 +1,61 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
+import { DomainRouting } from "@mailflare/plugin-sdk/host/components/settings/domain-routing/domain-routing";
+import { RoutingRuleSelect } from "@mailflare/plugin-sdk/host/components/settings/domain-routing/routing-rule-select";
+import { Label } from "@mailflare/plugin-sdk/host/components/ui/label";
+import { Skeleton } from "@mailflare/plugin-sdk/host/components/ui/skeleton";
+import { fetchAdminRoutingDomains } from "./utils";
+import { PageHeader } from "@mailflare/plugin-sdk/host/design-system";
+
+export default function RoutingPage() {
+	const { t } = useLanguage();
+	const [domainId, setDomainId] = useState("");
+	const domains = useQuery({
+		queryKey: ["admin-routing-domains"],
+		queryFn: fetchAdminRoutingDomains,
+	});
+	const availableDomains = domains.data?.domains ?? [];
+	const selectedDomain = availableDomains.find((domain) => domain.id === domainId) ?? availableDomains[0];
+
+	return (
+		<div className="space-y-8">
+			<PageHeader title={t("routingAdmin.title")} description={t("routingAdmin.description")} />
+
+			<section className="space-y-4">
+				<div>
+					<h2 className="text-xl font-semibold text-neutral-900">{t("routingAdmin.domain")}</h2>
+					<p className="mt-1 text-sm text-neutral-500">{t("routingAdmin.chooseDomain")}</p>
+				</div>
+				<div className="rounded-3xl bg-white p-6">
+					{domains.isLoading ? (
+						<Skeleton className="h-10 w-full" />
+					) : domains.isError ? (
+						<p role="alert" className="text-sm text-red-600">{domains.error.message}</p>
+					) : availableDomains.length === 0 ? (
+						<p className="text-sm text-neutral-500">{t("routingAdmin.addDomainFirst")}</p>
+					) : (
+						<div className="grid gap-2">
+							<Label htmlFor="routing-domain">{t("routingAdmin.managedDomain")}</Label>
+							<RoutingRuleSelect
+								id="routing-domain"
+								value={selectedDomain?.id ?? ""}
+								onChange={(event) => setDomainId(event.target.value)}
+							>
+								{availableDomains.map((domain) => (
+									<option key={domain.id} value={domain.id}>
+										{domain.hostname}
+									</option>
+								))}
+							</RoutingRuleSelect>
+						</div>
+					)}
+				</div>
+			</section>
+
+			{selectedDomain && <DomainRouting key={selectedDomain.id} domain={selectedDomain} />}
+		</div>
+	);
+}

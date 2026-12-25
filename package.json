@@ -22,7 +22,7 @@
 			"app-contacts": "^1.0.0",
 			"app-drive": "^1.0.0"
 		},
-		"mailflare": ">=0.5.0",
+		"mailflare": ">=0.6.6",
 		"capabilities": [],
 		"tables": [
 			"auto_reply_deliveries",
@@ -80,6 +80,135 @@
 				"/promotions",
 				"/folders",
 				"/labels"
+			],
+			"settings": [
+				{
+					"scope": "admin",
+					"page": "admin/mailboxes",
+					"label": "admin.nav.mailboxes",
+					"icon": "mail",
+					"permission": "none",
+					"address": "/mailboxes",
+					"description": "admin.section.mailboxes",
+					"search": [
+						"mailboxes.",
+						"mailbox."
+					]
+				},
+				{
+					"scope": "admin",
+					"page": "admin/deliverability",
+					"label": "admin.nav.deliverability",
+					"icon": "shield-alert",
+					"permission": "domains",
+					"address": "/deliverability",
+					"search": [
+						"deliverability.",
+						"dmarc.",
+						"mtasts.",
+						"tls."
+					]
+				},
+				{
+					"scope": "admin",
+					"page": "admin/routing",
+					"label": "admin.nav.routing",
+					"icon": "route",
+					"permission": "domains",
+					"address": "/routing",
+					"search": [
+						"routingAdmin."
+					]
+				},
+				{
+					"scope": "admin",
+					"page": "admin/webhooks",
+					"label": "admin.nav.webhooks",
+					"icon": "webhook",
+					"permission": "primary",
+					"address": "/webhooks",
+					"search": [
+						"webhooks."
+					]
+				},
+				{
+					"scope": "admin",
+					"page": "admin/spam-filter",
+					"label": "admin.nav.spamFilter",
+					"icon": "shield-check",
+					"permission": "primary",
+					"address": "/spam-filter",
+					"search": [
+						"spamFilter."
+					]
+				},
+				{
+					"scope": "admin",
+					"page": "admin/general",
+					"label": "admin.nav.general",
+					"icon": "settings",
+					"permission": "primary",
+					"search": [
+						"general.attachments",
+						"general.maxAttachments",
+						"general.appliesToMax",
+						"general.directAttach",
+						"general.linksExpire",
+						"general.sendAs"
+					]
+				},
+				{
+					"scope": "user",
+					"page": "settings/inbox",
+					"address": "inbox",
+					"label": "settings.nav.inbox",
+					"icon": "inbox",
+					"mainPage": true,
+					"search": [
+						"settingsPage.inbox.",
+						"settings.recipient.",
+						"settings.compose.",
+						"settings.shortcuts.",
+						"settings.spam.",
+						"settings.promotions.",
+						"settings.remoteContent.",
+						"settings.trash.",
+						"settings.autoReply.",
+						"settings.reading.",
+						"settings.threading.",
+						"settings.signature.",
+						"rules.",
+						"routing."
+					],
+					"children": [
+						{
+							"id": "subscriptions",
+							"label": "navigation.subscriptions"
+						},
+						{
+							"id": "rules",
+							"label": "settings.nav.rules"
+						},
+						{
+							"id": "send-as",
+							"label": "settingsPage.inbox.sendAs",
+							"when": "send-as"
+						}
+					]
+				},
+				{
+					"scope": "user",
+					"page": "admin/mailboxes",
+					"address": "mailboxes",
+					"label": "admin.nav.mailboxes",
+					"icon": "mail",
+					"permission": "mailboxes",
+					"search": [
+						"mailboxes.",
+						"mailbox.",
+						"aliases."
+					]
+				}
 			]
 		},
 		"files": [

@@ -36,6 +36,14 @@ import p33 from "./pages/(dashboard)/starred/layout";
 import p34 from "./pages/(dashboard)/trash/layout";
 import p35 from "./pages/(dashboard)/layout";
 import p36 from "./pages/(dashboard)/inbox/[messageId]/page";
+import p37 from "./pages/(admin)/mailboxes/page";
+import p38 from "./pages/(admin)/mailboxes/[id]/page";
+import p39 from "./pages/(admin)/deliverability/page";
+import p40 from "./pages/(admin)/routing/page";
+import p41 from "./pages/(admin)/webhooks/page";
+import p42 from "./pages/(admin)/spam-filter/page";
+import p43 from "./pages/(admin)/general/page";
+import p44 from "./pages/(settings)/settings/inbox/page";
 
 /** Screens and layouts by the name the thin files in src/app ask for. */
 export default {
@@ -75,4 +83,12 @@ export default {
 	"starred/layout": p33,
 	"trash/layout": p34,
 	"layout": p35,
+	"admin/mailboxes": p37,
+	"admin/mailboxes/[id]": p38,
+	"admin/deliverability": p39,
+	"admin/routing": p40,
+	"admin/webhooks": p41,
+	"admin/spam-filter": p42,
+	"admin/general": p43,
+	"settings/inbox": p44,
 };

@@ -31,6 +31,7 @@ import { Badge, Button, Skeleton } from "@mailflare/plugin-sdk/host/design-syste
 import { useDeferredConversationBody } from "./use-deferred-conversation-body";
 import { useMessageListVisibility } from "./message-list-visibility";
 import { useAssistantOpen } from "@mailflare/plugin-sdk/host/components/agent/assistant-open-state";
+import { isPreviewMode } from "./preview-mode";
 
 /**
  * The other messages in a conversation, ordered oldest to newest and collapsed
@@ -217,7 +218,7 @@ export function ConversationMessageCard({
 						onClick={() => {
 							const shouldExpand = !locallyExpanded;
 							setLocallyExpanded(shouldExpand);
-							if (!shouldExpand || locallyRead) return;
+							if (!shouldExpand || locallyRead || isPreviewMode()) return;
 							setLocallyRead(true);
 							void runSingleMessageAction(message.id, "read", { undo: false }).catch(() => setLocallyRead(false));
 						}}

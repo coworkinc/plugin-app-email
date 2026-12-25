@@ -401,7 +401,7 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 					)}
 					<div className="mt-3 flex flex-wrap items-center gap-2">
 						{cancelled ? (
-							<Button size="sm" disabled={inFlight !== null || !eventId} onClick={() => scheduleSend({ response: "declined", sendReply: readNotifyDefault(), note: "", counter: null })} variant="outline" className="rounded-full border-0 bg-white text-neutral-700 hover:bg-neutral-50">{t("invite.removeFromCalendar")}</Button>
+							<Button size="sm" disabled={inFlight !== null || !eventId} onClick={() => scheduleSend({ response: "declined", sendReply: readNotifyDefault(), note: "", counter: null })} variant="outline" className="rounded-full border-0 bg-white px-4 text-neutral-700 hover:bg-neutral-50">{t("invite.removeFromCalendar")}</Button>
 						) : (
 							<>
 								{selectedResponse ? (
@@ -409,7 +409,7 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 										label={t("invite.changeResponse")}
 										className="w-40"
 										trigger={
-											<Button size="sm" disabled={inFlight !== null} className="rounded-full text-white">
+											<Button size="sm" disabled={inFlight !== null} className="rounded-full pl-4 text-white">
 												{selectedResponse.selectedLabel}
 												<ChevronDown className="h-4 w-4" aria-hidden="true" />
 											</Button>
@@ -426,7 +426,7 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 									</MessageActionMenu>
 								) : responses.map((option) => {
 									const primary = option.value === "accepted";
-									return <Button key={option.value} size="sm" disabled={inFlight !== null} onClick={() => respond(option.value)} variant={primary ? "default" : "outline"} className={clsx("rounded-full", primary ? "text-white" : "border-0 bg-white text-neutral-700 hover:bg-neutral-50")}>{option.label}</Button>;
+									return <Button key={option.value} size="sm" disabled={inFlight !== null} onClick={() => respond(option.value)} variant={primary ? "default" : "outline"} className={clsx("rounded-full px-4", primary ? "text-white" : "border-0 bg-white text-neutral-700 hover:bg-neutral-50")}>{option.label}</Button>;
 								})}
 							</>
 						)}

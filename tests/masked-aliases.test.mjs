@@ -26,7 +26,7 @@ const mocks = {
 	"@/lib/cloudflare": "export function getEnv(){return {}}",
 	"@/lib/auth/cookies": "export async function requireUser(){return globalThis.maskedAliasUser}",
 	"@/lib/mailboxes/access": stubs("src/lib/mailboxes/access.ts", { getMailboxAccessLevel: "globalThis.maskedAliasAccess", listAccessibleMailboxes: "[]", listAccessibleMailboxIds: "[]" }),
-	"./packages/plugin-app-email/src/system/lib/mailboxes/settings-access": "export async function getMailboxSettingsAccess(){return {canManage:true}}",
+	"./extensions/plugin-app-email/src/system/lib/mailboxes/settings-access": "export async function getMailboxSettingsAccess(){return {canManage:true}}",
 	"@/lib/cloudflare-api": stubs("src/lib/cloudflare-api.ts", {
 		ensureEmailRoutingRuleToWorker: "((globalThis.ensuredRoutes??=[]).push(arguments[2]), undefined)",
 		deleteEmailRoutingRuleForAddress: "((globalThis.deletedRoutes??=[]).push(arguments[2]), undefined)",
@@ -40,7 +40,7 @@ await build({
 			export * as routing from './src/lib/email/routing';
 			export * as addresses from './src/lib/mailboxes/domain-addresses';
 			export * as sender from './src/lib/email/sender';
-			export * as aliasesRoute from './packages/plugin-app-email/src/routes/mailboxes/[id]/aliases/route';
+			export * as aliasesRoute from './extensions/plugin-app-email/src/routes/mailboxes/[id]/aliases/route';
 			export * as schema from './src/db/schema';
 		`,
 		resolveDir: project,
@@ -55,7 +55,7 @@ await build({
 	plugins: [hostAlias, {
 		name: "test-mocks",
 		setup(builder) {
-			builder.onResolve({ filter: /system\/lib\/mailboxes\/settings-access$/ }, () => ({ path: "./packages/plugin-app-email/src/system/lib/mailboxes/settings-access", namespace: "mock" }));
+			builder.onResolve({ filter: /system\/lib\/mailboxes\/settings-access$/ }, () => ({ path: "./extensions/plugin-app-email/src/system/lib/mailboxes/settings-access", namespace: "mock" }));
 			builder.onResolve({ filter: /^(next\/server|@\/db|@\/lib\/(cloudflare|auth\/cookies|mailboxes\/access|mailboxes\/settings-access|cloudflare-api|apps\/gate))$/ }, (args) => ({ path: args.path, namespace: "mock" }));
 			builder.onLoad({ filter: /.*/, namespace: "mock" }, (args) => ({ contents: mocks[args.path], loader: "js" }));
 		},

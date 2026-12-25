@@ -11,6 +11,7 @@ import type { MessageFolderConfig } from "@mailflare/plugin-sdk/host/components/
 export function useCustomFolderConfig(folderId: string): MessageFolderConfig {
 	const { selectedMailbox } = useSelectedMailbox();
 	const [folderName, setFolderName] = useState("Label");
+	const [folderColor, setFolderColor] = useState<string>();
 	const [revision, setRevision] = useState(0);
 
 	useEffect(() => {
@@ -26,7 +27,9 @@ export function useCustomFolderConfig(folderId: string): MessageFolderConfig {
 			.then((data) => {
 				if (cancelled) return;
 				const folder = data.folders?.find((item) => item.id === folderId);
-				if (folder) setFolderName(folder.name);
+				if (!folder) return;
+				setFolderName(folder.name);
+				setFolderColor(folder.color);
 			})
 			.catch(() => {});
 
@@ -44,8 +47,9 @@ export function useCustomFolderConfig(folderId: string): MessageFolderConfig {
 			emptyTextKey: "label.empty",
 			hrefPrefix: `/labels/${folderId}`,
 			icon: Tag,
+			iconColor: folderColor,
 			showRowBadge: false,
 		}),
-		[folderId, folderName],
+		[folderId, folderName, folderColor],
 	);
 }

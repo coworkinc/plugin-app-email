@@ -5,15 +5,17 @@ import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-prov
 import { folderColorKeys } from "@mailflare/plugin-sdk/host/lib/folders/color-keys";
 import type { TranslationKey } from "@mailflare/plugin-sdk/host/lib/i18n/types";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Archive,
   BellOff,
   CalendarClock,
   Clock,
+  Edit02,
   FileText,
   Inbox,
   MailPlus,
+  Palette,
   Plus,
   Send,
   ShieldAlert,
@@ -21,6 +23,15 @@ import {
   Tag,
   Trash2,
 } from "@mailflare/plugin-sdk/host/components/icons";
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  alertDialog,
+  confirmDestructive,
+} from "@mailflare/plugin-sdk/host/design-system";
 import { useSelectedMailbox } from "@mailflare/plugin-sdk/host/components/mailbox-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
 import {
@@ -108,6 +119,7 @@ export function DashboardNav({ className }: { className?: string }) {
   const { t } = useLanguage();
   const { minimal, mobile } = useSidebar();
   const pathname = usePathname();
+  const router = useRouter();
   // Storage is read after hydration so the server and first client render agree.
   const hydrated = useSyncExternalStore(subscribeNothing, hydratedOnClient, hydratedOnServer);
   const [moreOpenChoice, setMoreOpen] = useState<boolean | null>(null);
@@ -268,6 +280,75 @@ export function DashboardNav({ className }: { className?: string }) {
     }
   }
 
+  async function changeFolderColor(folder: CustomFolder, color: FolderColor) {
+    if (!selectedMailbox?.id || folder.color === color) return;
+    try {
+      const response = await authFetch("/api/folders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: folder.id, mailboxId: selectedMailbox.id, name: folder.name, color }),
+      });
+      if (!response.ok) {
+        await alertDialog(t("navigation.updateFolderFailed"));
+        return;
+      }
+      invalidateFolderCache();
+      setFolders((items) => items.map((item) => (item.id === folder.id ? { ...item, color } : item)));
+      window.dispatchEvent(new Event("mailflare:folders-changed"));
+    } catch {
+      await alertDialog(t("auth.serverUnreachable"));
+    }
+  }
+
+  async function deleteFolder(folder: CustomFolder) {
+    if (!(await confirmDestructive(t("navigation.deleteFolderConfirm", { name: folder.name })))) return;
+    try {
+      const response = await authFetch(`/api/folders?id=${encodeURIComponent(folder.id)}`, { method: "DELETE" });
+      if (!response.ok) {
+        await alertDialog(t("navigation.deleteFolderFailed"));
+        return;
+      }
+      invalidateFolderCache();
+      setFolders((items) => items.filter((item) => item.id !== folder.id));
+      window.dispatchEvent(new Event("mailflare:folders-changed"));
+      if (isActiveHref(`/labels/${folder.id}`)) router.push("/inbox");
+    } catch {
+      await alertDialog(t("auth.serverUnreachable"));
+    }
+  }
+
+  function folderMenu(folder: CustomFolder) {
+    return (
+      <>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger icon={<Palette size={16} />}>{t("navigation.color")}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="grid min-w-0 grid-cols-4 gap-1 p-3">
+            {FOLDER_COLOR_OPTIONS.map((option) => (
+              <DropdownMenuItem
+                key={option.value}
+                inset={false}
+                aria-label={t(folderColorKeys[option.value])}
+                aria-current={folder.color === option.value || undefined}
+                title={t(folderColorKeys[option.value])}
+                className="flex h-7 w-7 items-center justify-center rounded-full p-0"
+                onSelect={() => void changeFolderColor(folder, option.value)}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-5 w-5 rounded-full ${folder.color === option.value ? "ring-2 ring-line-strong ring-offset-2" : ""}`}
+                  style={{ backgroundColor: option.value }}
+                />
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem icon={<Edit02 size={16} />} onSelect={() => openFolderDialog(folder)}>{t("common.edit")}</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem destructive icon={<Trash2 size={16} />} onSelect={() => void deleteFolder(folder)}>{t("common.delete")}</DropdownMenuItem>
+      </>
+    );
+  }
+
   const normalMenu = (
     <>
       <ReorderableList
@@ -381,6 +462,8 @@ export function DashboardNav({ className }: { className?: string }) {
                 boldActive={false}
                 onEdit={() => openFolderDialog(folder)}
                 editLabel={t("navigation.editFolder")}
+                menu={folderMenu(folder)}
+                menuLabel={t("navigation.folderOptions")}
                 link={{
                   href: `/labels/${folder.id}`,
                   label: folder.name,

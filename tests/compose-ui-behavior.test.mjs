@@ -51,7 +51,7 @@ test("submitting the new-template dialog does not submit the surrounding compose
 });
 
 test("notes popover closes on Escape inside it, but not from a dialog opened over it", async (t) => {
-	const { MessageNotesPopover } = await loadComponent("packages/plugin-email-notes/src/components/message-notes-popover.tsx", {
+	const { MessageNotesPopover } = await loadComponent("extensions/plugin-email-notes/src/components/message-notes-popover.tsx", {
 		"@/components/icons": `export function Note() { return null; }`,
 		"@/components/language-provider": language,
 		"./conversation-notes-context": `
@@ -81,7 +81,7 @@ export function NotesBody() { return React.createElement("input", { "data-note-i
 
 test("split-view bulk actions confirm deletes and apply labels without moving mail", async (t) => {
 	globalThis.__bulk = { calls: [], confirmed: [], labels: [], answer: false };
-	const { BulkMessageActionBar } = await loadComponent("packages/plugin-app-email/src/system/components/messages/bulk-message-action-bar.tsx", {
+	const { BulkMessageActionBar } = await loadComponent("extensions/plugin-app-email/src/system/components/messages/bulk-message-action-bar.tsx", {
 		"@/components/language-provider": language,
 		"@/components/ui/confirm-dialog": `export async function confirmDestructive(text) { globalThis.__bulk.confirmed.push(text); return globalThis.__bulk.answer; }`,
 		"./bulk-message-toolbar": `
