@@ -52,3 +52,15 @@ export type UpdateWebhookInput = {
 	maxAttempts?: number;
 	rotateSecret?: true;
 };
+
+export type WebhookActivityData = {
+	days: number;
+	points: { status: WebhookDelivery["status"]; createdAt: string | number }[];
+	recent: {
+		id: string;
+		eventType: string;
+		status: WebhookDelivery["status"];
+		target: string;
+		createdAt: string | number;
+	}[];
+};

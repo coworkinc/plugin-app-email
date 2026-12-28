@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
 import { Checkbox } from "@mailflare/plugin-sdk/host/components/ui/checkbox";
-import { Select } from "@mailflare/plugin-sdk/host/components/ui/select";
 import { DmarcChart } from "./DmarcChart";
 import { DmarcRecordPreviewDialog } from "./DmarcRecordPreviewDialog";
 import { DmarcTables } from "./DmarcTables";
@@ -32,11 +31,10 @@ function AlertList({ alerts, onAcknowledge }: { alerts: OpenAlert[]; onAcknowled
 	</section>;
 }
 
-export function DmarcTab({ domainId }: { domainId: string }) {
+export function DmarcTab({ domainId, days }: { domainId: string; days: DmarcRange }) {
 	const { t } = useLanguage();
 	const [overview, setOverview] = useState<DmarcOverview | null>(null);
 	const [stats, setStats] = useState<DmarcStats | null>(null);
-	const [days, setDays] = useState<DmarcRange>(30);
 	const [error, setError] = useState<string | null>(null);
 	const [dialog, setDialog] = useState<"on" | "off" | null>(null);
 
@@ -102,14 +100,6 @@ export function DmarcTab({ domainId }: { domainId: string }) {
 			<label className="flex items-center gap-2 text-sm text-neutral-800"><Checkbox checked={overview.alertEmail} onChange={(event) => void toggleAlertEmail(event.target.checked)} />{t("dmarc.alertEmail")}</label>
 		</section>}
 		{overview && overview.alerts.length > 0 && <AlertList alerts={overview.alerts} onAcknowledge={(id) => void acknowledge(id)} />}
-		<div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-			<div className="space-y-2">
-				<label htmlFor="dmarc-range" className="block text-sm font-semibold text-neutral-900">{t("dmarc.range.label")}</label>
-				<Select id="dmarc-range" value={String(days)} containerClassName="w-full sm:w-48" className="h-10 text-sm" onChange={(event) => setDays(Number(event.target.value) as DmarcRange)}>
-					{[7, 30, 90].map((option) => <option key={option} value={option}>{t("dmarc.range.option", { days: option })}</option>)}
-				</Select>
-			</div>
-		</div>
 		{!stats && !error && <p role="status" className="text-sm text-neutral-500">{t("deliverability.loading")}</p>}
 		{stats && stats.unverifiedReports > 0 && <p role="status" className="text-sm text-amber-900">{t("dmarc.unverified.note", { count: stats.unverifiedReports })}</p>}
 		{stats && <div aria-busy={stats.days !== days} className="space-y-6">

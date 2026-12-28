@@ -3,18 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
-import { Select } from "@mailflare/plugin-sdk/host/components/ui/select";
-import { headClass, RecentReports, Table, Th } from "./DmarcTables";
+import { RecentReports, Table } from "./DmarcTables";
 import { tlsErrorKey, policyKey } from "./mta-sts-utils";
 import type { DmarcRange, TlsOverview } from "./types";
 import { fetchTls, putTlsRpt } from "./utils";
 
-const cell = "px-4 py-3 text-right tabular-nums";
-
-export function TlsTab({ domainId }: { domainId: string }) {
+export function TlsTab({ domainId, days }: { domainId: string; days: DmarcRange }) {
 	const { t } = useLanguage();
 	const [data, setData] = useState<TlsOverview | null>(null);
-	const [days, setDays] = useState<DmarcRange>(30);
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [manual, setManual] = useState<{ before: string | null; after: string | null; address: string } | null>(null);
@@ -66,43 +62,29 @@ export function TlsTab({ domainId }: { domainId: string }) {
 			</dl>
 			{manual && <p role="status" className="break-all rounded-lg bg-neutral-100 p-3 text-xs">{manual.after !== null ? t("tls.manual.set", { name: `_smtp._tls.${data.address.split("@")[1]}`, value: manual.after }) : t("tls.manual.unset", { name: `_smtp._tls.${data.address.split("@")[1]}`, address: manual.address })}</p>}
 		</section>}
-		<div className="space-y-2">
-			<label htmlFor="tls-range" className="block text-sm font-semibold text-neutral-900">{t("dmarc.range.label")}</label>
-			<Select id="tls-range" value={String(days)} containerClassName="w-full sm:w-48" className="h-10 text-sm" onChange={(event) => setDays(Number(event.target.value) as DmarcRange)}>
-				{[7, 30, 90].map((option) => <option key={option} value={option}>{t("dmarc.range.option", { days: option })}</option>)}
-			</Select>
-		</div>
 		{!data && !error && <p role="status" className="text-sm text-neutral-500">{t("deliverability.loading")}</p>}
 		{stats && stats.unverifiedReports > 0 && <p role="status" className="text-sm text-amber-900">{t("tls.unverified.note", { count: stats.unverifiedReports })}</p>}
 		{stats && <div aria-busy={stats.days !== days} className="space-y-6">
-			<Table title={t("tls.daily.title")} minWidth="min-w-[420px]">
-				<thead className={headClass}><tr><Th>{t("dmarc.col.day")}</Th><Th right>{t("tls.col.success")}</Th><Th right>{t("tls.col.failure")}</Th></tr></thead>
-				<tbody className="divide-y divide-neutral-100">
-					{dayRows.map((row) => <tr key={row.day}><td className="whitespace-nowrap px-4 py-3">{row.day}</td><td className={cell}>{row.success.toLocaleString()}</td><td className={cell}>{row.failure.toLocaleString()}</td></tr>)}
-					{dayRows.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-neutral-500">{t("tls.daily.empty")}</td></tr>}
-				</tbody>
-			</Table>
-			<Table title={t("tls.failures.title")} minWidth="min-w-[420px]">
-				<thead className={headClass}><tr><Th>{t("tls.col.reason")}</Th><Th right>{t("tls.col.failure")}</Th></tr></thead>
-				<tbody className="divide-y divide-neutral-100">
-					{stats.failureTypes.map((row) => <tr key={row.resultType}><td className="break-all px-4 py-3 font-mono text-xs">{row.resultType}</td><td className={cell}>{row.failure.toLocaleString()}</td></tr>)}
-					{stats.failureTypes.length === 0 && <tr><td colSpan={2} className="px-4 py-8 text-center text-neutral-500">{t("tls.failures.empty")}</td></tr>}
-				</tbody>
-			</Table>
-			<Table title={t("tls.policies.title")} minWidth="min-w-[560px]">
-				<thead className={headClass}><tr><Th>{t("tls.col.policy")}</Th><Th>{t("tls.col.mx")}</Th><Th right>{t("tls.col.success")}</Th><Th right>{t("tls.col.failure")}</Th></tr></thead>
-				<tbody className="divide-y divide-neutral-100">
-					{stats.policies.map((row) => { const key = policyKey(row.policyType); return <tr key={`${row.policyType}|${row.mxHost ?? ""}`}><td className="px-4 py-3">{key ? t(key) : row.policyType}</td><td className="break-all px-4 py-3">{row.mxHost ?? ""}</td><td className={cell}>{row.success.toLocaleString()}</td><td className={cell}>{row.failure.toLocaleString()}</td></tr>; })}
-					{stats.policies.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-neutral-500">{t("tls.daily.empty")}</td></tr>}
-				</tbody>
-			</Table>
-			<Table title={t("tls.reporters.title")} minWidth="min-w-[480px]">
-				<thead className={headClass}><tr><Th>{t("dmarc.col.reporter")}</Th><Th right>{t("tls.col.success")}</Th><Th right>{t("tls.col.failure")}</Th></tr></thead>
-				<tbody className="divide-y divide-neutral-100">
-					{stats.reporters.map((row) => <tr key={row.reporterOrg}><td className="break-all px-4 py-3">{row.reporterOrg}</td><td className={cell}>{row.success.toLocaleString()}</td><td className={cell}>{row.failure.toLocaleString()}</td></tr>)}
-					{stats.reporters.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-neutral-500">{t("dmarc.reporters.empty")}</td></tr>}
-				</tbody>
-			</Table>
+			<Table title={t("tls.daily.title")} rows={dayRows} rowKey={(row) => row.day} empty={t("tls.daily.empty")} columns={[
+				{ key: "day", label: t("dmarc.col.day"), cell: (row) => row.day },
+				{ key: "success", label: t("tls.col.success"), right: true, cell: (row) => row.success.toLocaleString() },
+				{ key: "failure", label: t("tls.col.failure"), right: true, cell: (row) => row.failure.toLocaleString() },
+			]} />
+			<Table title={t("tls.failures.title")} rows={stats.failureTypes} rowKey={(row) => row.resultType} empty={t("tls.failures.empty")} columns={[
+				{ key: "reason", label: t("tls.col.reason"), className: "font-mono text-xs", cell: (row) => row.resultType },
+				{ key: "failure", label: t("tls.col.failure"), right: true, cell: (row) => row.failure.toLocaleString() },
+			]} />
+			<Table title={t("tls.policies.title")} rows={stats.policies} rowKey={(row) => `${row.policyType}|${row.mxHost ?? ""}`} empty={t("tls.daily.empty")} columns={[
+				{ key: "policy", label: t("tls.col.policy"), cell: (row) => { const key = policyKey(row.policyType); return key ? t(key) : row.policyType; } },
+				{ key: "mx", label: t("tls.col.mx"), cell: (row) => row.mxHost ?? "" },
+				{ key: "success", label: t("tls.col.success"), right: true, cell: (row) => row.success.toLocaleString() },
+				{ key: "failure", label: t("tls.col.failure"), right: true, cell: (row) => row.failure.toLocaleString() },
+			]} />
+			<Table title={t("tls.reporters.title")} rows={stats.reporters} rowKey={(row) => row.reporterOrg} empty={t("dmarc.reporters.empty")} columns={[
+				{ key: "reporter", label: t("dmarc.col.reporter"), cell: (row) => row.reporterOrg },
+				{ key: "success", label: t("tls.col.success"), right: true, cell: (row) => row.success.toLocaleString() },
+				{ key: "failure", label: t("tls.col.failure"), right: true, cell: (row) => row.failure.toLocaleString() },
+			]} />
 			<RecentReports reports={stats.recentReports} />
 		</div>}
 	</div>;

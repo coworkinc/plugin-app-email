@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@mailflare/plugin-sdk/host/lib/utils";
-import { PageHeader } from "@mailflare/plugin-sdk/host/design-system";
+import { PageHeader, EmptyState, Panel } from "@mailflare/plugin-sdk/host/design-system";
 import { SettingsPage } from "@mailflare/plugin-sdk/host/components/settings/settings-page";
 import { mobilePrimaryActionClass } from "@mailflare/plugin-sdk/host/components/page-header-utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -257,9 +257,7 @@ export default function MailboxesPage() {
 					<SectionRowSkeleton />
 				)}
 				{!mailboxes.isLoading && (mailboxes.data?.mailboxes ?? []).length === 0 && (
-					<p className={cn("text-sm text-neutral-500", !settingsModal && "rounded-2xl bg-white px-5 py-4")}>
-						{t("mailboxes.none")}
-					</p>
+					<Panel><EmptyState className="text-sm">{t("mailboxes.none")}</EmptyState></Panel>
 				)}
 				<List className={cn(settingsModal && "gap-0 divide-y divide-line-subtle [&>*]:rounded-none! [&>*]:px-0")}>
 					<div className={`${COLUMNS} bg-white px-5 py-3 text-xs font-medium uppercase text-neutral-500`}>

@@ -39,6 +39,7 @@ import p36 from "./pages/(dashboard)/inbox/[messageId]/page";
 import p37 from "./pages/(admin)/mailboxes/page";
 import p38 from "./pages/(admin)/mailboxes/[id]/page";
 import p39 from "./pages/(admin)/deliverability/page";
+import deliverabilityReports from "./pages/(admin)/deliverability/reports/page";
 import p40 from "./pages/(admin)/routing/page";
 import p41 from "./pages/(admin)/webhooks/page";
 import p42 from "./pages/(admin)/spam-filter/page";
@@ -86,6 +87,7 @@ export default {
 	"admin/mailboxes": p37,
 	"admin/mailboxes/[id]": p38,
 	"admin/deliverability": p39,
+	"admin/deliverability/reports": deliverabilityReports,
 	"admin/routing": p40,
 	"admin/webhooks": p41,
 	"admin/spam-filter": p42,

@@ -1,67 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChartBar } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
-import { Select } from "@mailflare/plugin-sdk/host/components/ui/select";
-import { DmarcTab } from "./DmarcTab";
-import { MtaStsTab } from "./MtaStsTab";
-import { SettingsPanel } from "./SettingsPanel";
+import { Button, PageHeader, Skeleton, StickyActions, Tooltip } from "@mailflare/plugin-sdk/host/design-system";
+import { DeliverabilityPickers, useDeliverability } from "./DeliverabilityPickers";
+import { SendingSection } from "./SendingSection";
+import { SetupSection } from "./SetupSection";
 import { SuppressionList } from "./SuppressionList";
-import { TlsTab } from "./TlsTab";
-import type { DeliverabilitySettings, DomainOption } from "./types";
-import { fetchDomains, fetchSettings } from "./utils";
-import { PageHeader, Skeleton } from "@mailflare/plugin-sdk/host/design-system";
-
-type Tab = "reports" | "tls" | "mtasts" | "suppressions";
-const TABS: Tab[] = ["reports", "tls", "mtasts", "suppressions"];
 
 export default function DeliverabilityPage() {
 	const { t } = useLanguage();
-	const [domains, setDomains] = useState<DomainOption[] | null>(null);
-	const [domainId, setDomainId] = useState("");
-	const [settings, setSettings] = useState<DeliverabilitySettings | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [tab, setTab] = useState<Tab>("reports");
+	const router = useRouter();
+	const state = useDeliverability();
+	const { domains, domainId, days, settings, setSettings, error, query } = state;
+	const reportsLabel = t("deliverability.simple.reports.title");
 
-	useEffect(() => {
-		let active = true;
-		void Promise.all([fetchDomains(), fetchSettings()]).then(([list, loaded]) => {
-			if (!active) return;
-			setDomains(list);
-			setDomainId((current) => current || list[0]?.id || "");
-			setSettings(loaded);
-		}).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : t("deliverability.loadFailed")); });
-		return () => { active = false; };
-	}, [t]);
-
-	return <div className="space-y-6">
-		<PageHeader title={t("deliverability.title")} description={t("deliverability.pageDescription")} />
-		{error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-		{domains?.length === 0 && <p className="text-sm text-neutral-500">{t("deliverability.noDomains")}</p>}
-		{!error && domains?.length !== 0 && <>
-			<div className="space-y-2">
-				<label htmlFor="deliverability-domain" className="block text-sm font-semibold text-neutral-900">{t("deliverability.domain")}</label>
-				{!domains ? <Skeleton className="h-10 w-full sm:w-64" /> : <Select id="deliverability-domain" value={domainId} containerClassName="w-full sm:w-64" className="h-10 text-sm" onChange={(event) => setDomainId(event.target.value)}>
-					{domains.map((domain) => <option key={domain.id} value={domain.id}>{domain.hostname}</option>)}
-				</Select>}
-			</div>
-			<div role="tablist" aria-label={t("dmarc.tabs.label")} className="flex gap-2 border-b border-neutral-200" onKeyDown={(event) => {
-				if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-				const next = TABS[(TABS.indexOf(tab) + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
-				setTab(next);
-				document.getElementById(`deliverability-tab-${next}`)?.focus();
-			}}>
-				{TABS.map((id) => <button key={id} id={`deliverability-tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls={`deliverability-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-neutral-600 hover:text-neutral-900"}`}>{t(`dmarc.tab.${id}`)}</button>)}
-			</div>
-			{!domains && <div role="status" aria-label={t("deliverability.loading")}><Skeleton className="h-64 w-full rounded-3xl" /></div>}
-			{tab === "reports" && domainId && <div role="tabpanel" id="deliverability-panel-reports" aria-labelledby="deliverability-tab-reports"><DmarcTab key={domainId} domainId={domainId} /></div>}
-			{tab === "tls" && domainId && <div role="tabpanel" id="deliverability-panel-tls" aria-labelledby="deliverability-tab-tls"><TlsTab key={domainId} domainId={domainId} /></div>}
-			{tab === "mtasts" && domainId && <div role="tabpanel" id="deliverability-panel-mtasts" aria-labelledby="deliverability-tab-mtasts"><MtaStsTab key={domainId} domainId={domainId} /></div>}
-			{tab === "suppressions" && domainId && <div role="tabpanel" id="deliverability-panel-suppressions" aria-labelledby="deliverability-tab-suppressions" className="space-y-6">
-				<p className="text-sm text-neutral-500">{t("deliverability.description")}</p>
-				{settings && <SettingsPanel settings={settings} onChange={setSettings} />}
-				<SuppressionList key={domainId} domainId={domainId} />
+	return <div className="relative">
+		{domains && domains.length > 0 && <StickyActions>
+			<Tooltip label={reportsLabel}>
+				<Button type="button" variant="ghost" size="icon" className="self-center rounded-xl p-2" aria-label={reportsLabel} onClick={() => router.push(`/deliverability/reports${query}`)}>
+					<ChartBar className="h-4 w-4" />
+				</Button>
+			</Tooltip>
+			<DeliverabilityPickers {...state} />
+		</StickyActions>}
+		<div className="space-y-6">
+			<PageHeader title={t("deliverability.title")} description={t("deliverability.simple.description")} />
+			{error && <p role="alert" className="text-sm text-danger-strong">{error}</p>}
+			{domains?.length === 0 && <p className="text-sm text-fg-muted">{t("deliverability.noDomains")}</p>}
+			{!domains && !error && <Skeleton className="h-64 w-full rounded-3xl" />}
+			{domains && domainId && <div key={domainId} className="space-y-6">
+				<SetupSection domainId={domainId} settings={settings} onSettings={setSettings} />
+				<SendingSection domainId={domainId} days={days} tracking={settings?.suppressionMode !== "off"} />
+				<SuppressionList domainId={domainId} />
 			</div>}
-		</>}
+		</div>
 	</div>;
 }

@@ -1,12 +1,12 @@
 import { authFetch } from "@mailflare/plugin-sdk/host/lib/auth/client";
 import { formatUserDate } from "@mailflare/plugin-sdk/host/lib/time/utils";
-import type { DeliverabilitySettings, DmarcOverview, DmarcRange, DmarcStats, DomainOption, MtaStsBody, MtaStsOverview, MtaStsState, ReportsResponse, SuppressionMode, SuppressionPage, TlsOverview, TlsRptResponse } from "./types";
+import type { DeliverabilitySettings, DnsAudit, DnsRecordName, SendingStats, DmarcOverview, DmarcRange, DmarcStats, DomainOption, MtaStsBody, MtaStsOverview, MtaStsState, ReportsResponse, SuppressionMode, SuppressionPage, TlsOverview, TlsRptResponse } from "./types";
 
 export const PAGE_SIZE = 50;
 
 async function json<T>(response: Response): Promise<T> {
 	const body = (await response.json().catch(() => ({}))) as T & { error?: string; code?: string };
-	if (!response.ok) throw Object.assign(new Error(body.error ?? `Request failed (${response.status})`), { code: body.code });
+	if (!response.ok) throw Object.assign(new Error(body.error ?? `Request failed (${response.status})`), { code: body.code, status: response.status });
 	return body;
 }
 
@@ -80,4 +80,25 @@ export async function putMtaSts(domainId: string, body: MtaStsBody): Promise<{ k
 
 export async function postMtaStsVerified(domainId: string): Promise<void> {
 	await json(await authFetch(`${base(domainId)}/mta-sts/verified`, { method: "POST" }));
+}
+
+/** An older Mailflare has no such address (404) or method (405). */
+export const isOlderServer = (cause: unknown) => [404, 405].includes((cause as { status?: number }).status ?? 0);
+
+export async function fetchSending(domainId: string, days: DmarcRange): Promise<SendingStats> {
+	return json(await authFetch(`${base(domainId)}/sending?days=${days}`, { cache: "no-store" }));
+}
+
+export async function addSuppression(domainId: string, email: string): Promise<void> {
+	await json(await authFetch(`${base(domainId)}/suppressions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }));
+}
+
+export async function fetchDnsAudit(domainId: string): Promise<DnsAudit> {
+	const { dns } = await json<{ dns: { audit: DnsAudit } }>(await authFetch(`/api/domains/${encodeURIComponent(domainId)}/dns`, { cache: "no-store" }));
+	return dns.audit;
+}
+
+export async function setupDnsRecord(domainId: string, record: DnsRecordName): Promise<DnsAudit> {
+	const { dns } = await json<{ dns: { audit: DnsAudit } }>(await authFetch(`/api/domains/${encodeURIComponent(domainId)}/dns/setup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ record }) }));
+	return dns.audit;
 }

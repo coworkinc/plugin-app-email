@@ -33,7 +33,8 @@ import { useSecurityStatus } from "@mailflare/plugin-sdk/host/components/setting
 import { StepUpDialog } from "@mailflare/plugin-sdk/host/components/settings/step-up-dialog";
 import { ClientRequestError } from "@mailflare/plugin-sdk/host/lib/http/client-error";
 import { Checkbox } from "@mailflare/plugin-sdk/host/components/ui/checkbox";
-import { PageHeader } from "@mailflare/plugin-sdk/host/design-system";
+import { PageHeader, SectionHeading, Table, TableAction } from "@mailflare/plugin-sdk/host/design-system";
+import { WebhookActivity } from "./activity";
 
 export default function WebhooksPage() {
 	const { t } = useLanguage();
@@ -115,6 +116,8 @@ export default function WebhooksPage() {
 		onError: (e: Error, id) => setTestResult((prev) => ({ ...prev, [id]: e.message })),
 	});
 
+	const expandedHook = webhooks.data?.find((hook) => hook.id === expanded);
+
 	function toggleEvent(event: WebhookEvent) {
 		setEvents((prev) => (prev.includes(event) ? prev.filter((e) => e !== event) : [...prev, event]));
 	}
@@ -148,6 +151,8 @@ export default function WebhooksPage() {
 			)}
 			{error && !dialogOpen && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
+			<WebhookActivity />
+
 			{webhooks.isLoading ? (
 				<SectionRowSkeleton />
 			) : !webhooks.data?.length ? (
@@ -157,115 +162,92 @@ export default function WebhooksPage() {
 					</CardContent>
 				</Card>
 			) : (
-				<section className="divide-y divide-neutral-100 overflow-hidden rounded-3xl bg-white">
-					{webhooks.data.map((hook) => (
-						<div key={hook.id} className="px-5 py-6 sm:px-6">
-							<div className="flex flex-wrap items-start justify-between gap-4">
-								<div className="min-w-0 flex-1">
-									<h2 className="truncate text-base font-semibold text-neutral-900">{hook.url}</h2>
-									{hook.description && (
-										<p className="mt-1 text-sm text-neutral-500">{hook.description}</p>
-									)}
-									<div className="mt-3 flex flex-wrap gap-1.5">
-										{hook.events.map((event) => (
-											<Badge key={event} variant="secondary">
-												{event}
-											</Badge>
-										))}
+				<Table aria-label={t("webhooks.title")}>
+					<thead>
+						<tr>
+							<th scope="col">{t("webhooks.endpointUrl")}</th>
+							<th scope="col">{t("webhooks.events")}</th>
+							<th scope="col">{t("webhooks.stat.deliveries")}</th>
+							<th scope="col">{t("webhooks.col.status")}</th>
+							<th scope="col" className="text-right">{t("common.actions")}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{webhooks.data.map((hook) => (
+							<tr key={hook.id}>
+								<td className="max-w-xs">
+									<span className="block truncate font-medium text-fg" title={hook.url}>{hook.url}</span>
+									{hook.description && <span className="block truncate text-xs text-fg-muted">{hook.description}</span>}
+									{testResult[hook.id] && <span className="block text-xs text-fg-secondary">{t("webhooks.testDelivery", { result: testResult[hook.id] })}</span>}
+								</td>
+								<td>
+									<div className="flex flex-wrap gap-1.5">
+										{hook.events.map((event) => <Badge key={event} variant="secondary">{event}</Badge>)}
 									</div>
-								</div>
-								<div className="flex items-center gap-2 rounded-full">
-									<span className="text-xs font-medium text-neutral-600">{hook.enabled ? t("webhooks.enabled") : t("webhooks.disabled")}</span>
-									<Switch
-										checked={hook.enabled}
-										onCheckedChange={() => toggle.mutate({ hook })}
-										aria-label={t(hook.enabled ? "webhooks.toggleLabel.disable" : "webhooks.toggleLabel.enable", { url: hook.url })}
-									/>
-								</div>
-							</div>
-							<div className="mt-5 grid grid-cols-2 overflow-hidden rounded-2xl bg-neutral-50 sm:grid-cols-5">
-								<div className="px-4 py-3">
-									<span className="block text-lg font-semibold text-neutral-900">{hook.stats.total}</span>
-									<span className="block text-xs text-neutral-500">{t("webhooks.stat.deliveries")}</span>
-								</div>
-								<div className="px-4 py-3">
-									<span className={`block text-lg font-semibold ${hook.stats.delivered ? "text-green-600" : "text-neutral-500"}`}>
-										{hook.stats.delivered}
+								</td>
+								<td className="whitespace-nowrap">
+									<span className="block font-medium text-fg">{hook.stats.total}</span>
+									<span className="block text-xs text-fg-muted">
+										<span className={hook.stats.delivered ? "text-success" : undefined}>{hook.stats.delivered} {t("webhooks.stat.delivered")}</span>
+										{hook.stats.pending > 0 && <span className="text-warning"> · {hook.stats.pending} {t("webhooks.stat.inFlight")}</span>}
+										{hook.stats.failing > 0 && <span className="text-danger"> · {hook.stats.failing} {t("webhooks.stat.failed")}</span>}
 									</span>
-									<span className="block text-xs text-neutral-500">{t("webhooks.stat.delivered")}</span>
-								</div>
-								<div className="px-4 py-3">
-									<span className={`block text-lg font-semibold ${hook.stats.pending ? "text-amber-600" : "text-neutral-500"}`}>
-										{hook.stats.pending}
-									</span>
-									<span className="block text-xs text-neutral-500">{t("webhooks.stat.inFlight")}</span>
-								</div>
-								<div className="px-4 py-3">
-									<span className={`block text-lg font-semibold ${hook.stats.failing ? "text-red-600" : "text-neutral-500"}`}>
-										{hook.stats.failing}
-									</span>
-									<span className="block text-xs text-neutral-500">{t("webhooks.stat.failed")}</span>
-								</div>
-								<div className="px-4 py-3">
-									<span className="block text-lg font-semibold text-neutral-500">{hook.maxAttempts}</span>
-									<span className="block text-xs text-neutral-500">{t("webhooks.stat.maxAttempts")}</span>
-								</div>
-							</div>
+								</td>
+								<td className="whitespace-nowrap">
+									<div className="flex items-center gap-2">
+										<Switch
+											checked={hook.enabled}
+											onCheckedChange={() => toggle.mutate({ hook })}
+											aria-label={t(hook.enabled ? "webhooks.toggleLabel.disable" : "webhooks.toggleLabel.enable", { url: hook.url })}
+										/>
+										<span className="text-xs text-fg-muted">{hook.enabled ? t("webhooks.enabled") : t("webhooks.disabled")}</span>
+									</div>
+								</td>
+								<td className="whitespace-nowrap">
+									<div className="flex justify-end gap-1">
+										<TableAction
+											label={expanded === hook.id ? t("webhooks.hideHistory") : t("webhooks.history")}
+											name={hook.url}
+											aria-expanded={expanded === hook.id}
+											onClick={() => setExpanded(expanded === hook.id ? null : hook.id)}
+										>
+											<Activity className="h-4 w-4" />
+										</TableAction>
+										<TableAction label={t("webhooks.test")} name={hook.url} onClick={() => runTest.mutate(hook.id)} disabled={runTest.isPending}>
+											<Send className="h-4 w-4" />
+										</TableAction>
+										<TableAction
+											label={t("webhooks.rotate")}
+											name={hook.url}
+											disabled={rotate.isPending}
+											onClick={async () => {
+												if (await confirmDialog(t("webhooks.rotateConfirm"))) rotate.mutate(hook.id);
+											}}
+										>
+											<RefreshCw className="h-4 w-4" />
+										</TableAction>
+										<TableAction
+											label={t("common.delete")}
+											name={hook.url}
+											disabled={remove.isPending}
+											onClick={async () => {
+												if (await confirmDestructive(t("webhooks.deleteConfirm"))) remove.mutate(hook.id);
+											}}
+										>
+											<Trash2 className="h-4 w-4" />
+										</TableAction>
+									</div>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</Table>
+			)}
 
-							<div className="mt-4 flex flex-wrap items-center gap-3">
-								<Button
-									variant="ghost"
-									size="sm"
-									onClick={() => setExpanded(expanded === hook.id ? null : hook.id)}
-								>
-									<Activity className="h-4 w-4" />
-									{expanded === hook.id ? t("webhooks.hideHistory") : t("webhooks.history")}
-								</Button>
-								<div className="ml-auto flex flex-wrap items-center gap-2">
-									{testResult[hook.id] && (
-										<p className="mr-1 text-sm text-neutral-600">
-											{t("webhooks.testDelivery", { result: testResult[hook.id] })}
-										</p>
-									)}
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={() => runTest.mutate(hook.id)}
-										disabled={runTest.isPending}
-									>
-										<Send className="h-4 w-4" /> {t("webhooks.test")}
-									</Button>
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={async () => {
-											if (await confirmDialog(t("webhooks.rotateConfirm"))) rotate.mutate(hook.id);
-										}}
-										disabled={rotate.isPending}
-									>
-										<RefreshCw className="h-4 w-4" /> {t("webhooks.rotate")}
-									</Button>
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={async () => {
-											if (await confirmDestructive(t("webhooks.deleteConfirm"))) remove.mutate(hook.id);
-										}}
-										disabled={remove.isPending}
-										aria-label={t("webhooks.deleteLabel", { url: hook.url })}
-									>
-										<Trash2 className="h-4 w-4" /> {t("common.delete")}
-									</Button>
-								</div>
-							</div>
-
-							{expanded === hook.id && (
-								<div className="mt-4">
-									<WebhookDeliveries webhookId={hook.id} />
-								</div>
-							)}
-						</div>
-					))}
+			{expandedHook && (
+				<section className="space-y-2">
+					<SectionHeading title={t("webhooks.history")} description={expandedHook.url} />
+					<WebhookDeliveries webhookId={expandedHook.id} />
 				</section>
 			)}
 

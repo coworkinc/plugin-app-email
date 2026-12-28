@@ -18,7 +18,7 @@ async function bundle(entry, outfile) {
 const { storeUpload, readUpload, readBlob } = await bundle("extensions/plugin-app-email/src/jmap/blobs.ts", "blobs.mjs");
 const { decodeBlobId } = await bundle("extensions/plugin-app-email/src/jmap/ids.ts", "ids.mjs");
 const { openFileBucket } = await bundle("server/runtime/file-bucket.ts", "file-bucket.mjs");
-const { B2Bucket } = await bundle("src/lib/storage/b2-bucket.ts", "b2-bucket.mjs");
+const { B2Bucket } = await bundle("extensions/plugin-storage-s3/src/bucket.ts", "b2-bucket.mjs");
 
 function context(userId) {
 	const bucketRoot = mkdtempSync(join(outDir, "blobs-"));
