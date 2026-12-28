@@ -54,8 +54,8 @@ export function SendingSection({ domainId, tracking, days }: { domainId: string;
 					</div>)}
 				</div>
 				<div className="flex justify-between text-xs text-fg-muted"><span>{series[0]?.day}</span><span>{series[series.length - 1]?.day}</span></div>
-				<p className="text-xs text-fg-muted">{t("deliverability.simple.sending.note")}</p>
 			</Panel>
+			<p className="text-xs text-fg-muted">{t("deliverability.simple.sending.note")}</p>
 		</>}
 	</section>;
 }

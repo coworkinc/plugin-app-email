@@ -1,15 +1,19 @@
 "use client";
 
+import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCw } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Badge } from "@mailflare/plugin-sdk/host/components/ui/badge";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
+import { Table, TableAction } from "@mailflare/plugin-sdk/host/design-system";
 import type { WebhookDelivery } from "./types";
 import {
 	DELIVERY_STATUS_LABELS,
 	fetchDeliveries,
+	fetchEvents,
 	formatDuration,
+	formatShortTime,
 	formatTimestamp,
 	isRetryable,
 	retryDelivery,
@@ -23,23 +27,45 @@ const STATUS_STYLES: Record<WebhookDelivery["status"], string> = {
 	pending: "bg-neutral-200 text-neutral-700",
 };
 
-export function WebhookDeliveries({ webhookId }: { webhookId: string }) {
+/** Deliveries of one webhook, or with `all`, the newest across webhooks (optionally filtered to one). */
+export function WebhookDeliveries({ webhookId, all }: { webhookId: string | null; all?: boolean }) {
 	const { t } = useLanguage();
 	const qc = useQueryClient();
 	const deliveries = useQuery({
-		queryKey: ["webhook-deliveries", webhookId],
-		queryFn: () => fetchDeliveries(webhookId),
+		queryKey: ["webhook-deliveries", webhookId, all ?? false],
+		queryFn: () => (all || !webhookId ? fetchEvents(webhookId) : fetchDeliveries(webhookId)),
 		// Retries land asynchronously from the queue, so keep the table fresh while it is open.
 		refetchInterval: 15_000,
 	});
 
 	const retry = useMutation({
-		mutationFn: (deliveryId: string) => retryDelivery(webhookId, deliveryId),
+		mutationFn: (delivery: WebhookDelivery) => retryDelivery(delivery.webhookId ?? webhookId ?? "", delivery.id),
 		onSuccess: () => {
-			qc.invalidateQueries({ queryKey: ["webhook-deliveries", webhookId] });
+			qc.invalidateQueries({ queryKey: ["webhook-deliveries"] });
 			qc.invalidateQueries({ queryKey: ["webhooks"] });
 		},
 	});
+
+	const [open, setOpen] = useState<string | null>(null);
+	const toggle = (event: MouseEvent, id: string) => {
+		// The retry button acts on its own.
+		if ((event.target as HTMLElement).closest("[data-row-actions]")) return;
+		setOpen(open === id ? null : id);
+	};
+	const statusText = (delivery: WebhookDelivery) => DELIVERY_STATUS_LABELS[delivery.status] ? t(DELIVERY_STATUS_LABELS[delivery.status]) : delivery.status;
+	const details = (delivery: WebhookDelivery): [string, ReactNode][] => [
+		[t("webhooks.col.event"), delivery.eventType],
+		...(delivery.target ? [[t("webhooks.endpointUrl"), delivery.target] as [string, ReactNode]] : []),
+		[t("webhooks.col.status"), statusText(delivery)],
+		[t("webhooks.col.response"), delivery.responseStatus ?? "—"],
+		[t("webhooks.col.responseTime"), formatDuration(delivery.durationMs)],
+		...(delivery.error ? [[t("webhooks.col.error"), <span key="error" className="text-danger-strong">{delivery.error}</span>] as [string, ReactNode]] : []),
+		[t("webhooks.col.attempts"), `${delivery.attempts} / ${Math.max(delivery.maxAttempts, delivery.attempts)}`],
+		[t("webhooks.col.created"), formatTimestamp(delivery.createdAt)],
+		[t("webhooks.col.lastAttempt"), formatTimestamp(delivery.lastAttemptAt)],
+		[t("webhooks.col.nextRetry"), formatTimestamp(delivery.nextRetryAt)],
+		...(delivery.payload ? [[t("webhooks.col.payload"), <pre key="payload" className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">{delivery.payload}</pre>] as [string, ReactNode]] : []),
+	];
 
 	if (deliveries.isLoading) {
 		return <p className="text-sm text-neutral-500">{t("webhooks.loadingDeliveries")}</p>;
@@ -54,75 +80,65 @@ export function WebhookDeliveries({ webhookId }: { webhookId: string }) {
 	}
 
 	return (
-		<div role="region" tabIndex={0} aria-label={t("webhooks.stat.deliveries")} className="overflow-x-auto rounded-xl border border-neutral-200">
-			<table className="w-full min-w-[820px] text-left text-sm">
-				<thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
-					<tr>
-						<th scope="col" className="px-3 py-2 font-medium">{t("webhooks.col.event")}</th>
-						<th scope="col" className="px-3 py-2 font-medium">{t("webhooks.col.status")}</th>
-						<th scope="col" className="px-3 py-2 font-medium">{t("webhooks.col.attempts")}</th>
-						<th scope="col" className="px-3 py-2 font-medium">{t("webhooks.col.response")}</th>
-						<th scope="col" className="px-3 py-2 font-medium">{t("webhooks.col.lastAttempt")}</th>
-						<th scope="col" className="px-3 py-2 font-medium">{t("webhooks.col.nextRetry")}</th>
-						<th scope="col" className="px-3 py-2 font-medium" />
-					</tr>
-				</thead>
-				<tbody>
-					{deliveries.data.map((delivery) => (
-						<tr key={delivery.id} className="border-t border-neutral-100 align-top">
-							<td className="px-3 py-2">
-								<span className="block">{delivery.eventType}</span>
-								<span className="block text-xs text-neutral-500">
-									{formatTimestamp(delivery.createdAt)}
-								</span>
+		<Table aria-label={t("webhooks.stat.deliveries")} className="[&_tbody_tr[data-row]:hover_td]:bg-surface-muted">
+			<thead>
+				<tr>
+					<th scope="col">{t("webhooks.col.event")}</th>
+					<th scope="col">{t("webhooks.col.status")}</th>
+					<th scope="col">{t("webhooks.col.attempts")}</th>
+					<th scope="col">{t("webhooks.col.lastAttempt")}</th>
+					<th scope="col">{t("webhooks.col.nextRetry")}</th>
+					<th scope="col" aria-label={t("common.actions")} />
+				</tr>
+			</thead>
+			<tbody>
+				{deliveries.data.map((delivery) => (
+					<Fragment key={delivery.id}>
+						<tr data-row className="group cursor-pointer" onClick={(event) => toggle(event, delivery.id)}>
+							<td>
+								<Button variant="ghost" className="h-auto p-0 font-normal hover:bg-transparent" aria-expanded={open === delivery.id}>
+									{delivery.eventType}
+								</Button>
 							</td>
-							<td className="px-3 py-2">
+							<td className="whitespace-nowrap">
 								<Badge className={STATUS_STYLES[delivery.status]}>
-									{DELIVERY_STATUS_LABELS[delivery.status] ? t(DELIVERY_STATUS_LABELS[delivery.status]) : delivery.status}
+									{delivery.responseStatus === null ? "" : `${delivery.responseStatus} - `}{statusText(delivery)}
 								</Badge>
+								{delivery.durationMs !== null && <span className="ml-2 text-xs text-fg-muted">{formatDuration(delivery.durationMs)}</span>}
 							</td>
-							<td className="px-3 py-2 whitespace-nowrap">
+							<td className="whitespace-nowrap">
 								{/* Manual retries can push attempts past the configured max, so never show "3 / 2". */}
 								{delivery.attempts} / {Math.max(delivery.maxAttempts, delivery.attempts)}
 							</td>
-							<td className="px-3 py-2">
-								<span className="block whitespace-nowrap">
-									{delivery.responseStatus ?? "—"}
-									{delivery.durationMs !== null && (
-										// An explicit separator: "200" next to "6ms" otherwise reads as "2006ms".
-										<span className="ml-1 text-xs text-neutral-500">
-											· {formatDuration(delivery.durationMs)}
-										</span>
-									)}
-								</span>
-								{delivery.error && (
-									<span className="mt-1 block max-w-xs truncate text-xs text-red-600" title={delivery.error}>
-										{delivery.error}
-									</span>
-								)}
-							</td>
-							<td className="px-3 py-2 whitespace-nowrap text-neutral-600">
-								{formatTimestamp(delivery.lastAttemptAt)}
-							</td>
-							<td className="px-3 py-2 whitespace-nowrap text-neutral-600">
-								{formatTimestamp(delivery.nextRetryAt)}
-							</td>
-							<td className="px-3 py-2">
+							<td className="whitespace-nowrap text-fg-muted">{formatShortTime(delivery.lastAttemptAt)}</td>
+							<td className="whitespace-nowrap text-fg-muted">{formatShortTime(delivery.nextRetryAt)}</td>
+							<td>
 								{isRetryable(delivery) && (
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={retry.isPending}
-										onClick={() => retry.mutate(delivery.id)}
-									>
-										<RotateCw className="h-3 w-3" /> {t("webhooks.retry")}
-									</Button>
+									<div data-row-actions className="flex justify-end pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+										<TableAction label={t("webhooks.retry")} name={delivery.eventType} disabled={retry.isPending} onClick={() => retry.mutate(delivery)}>
+											<RotateCw className="h-4 w-4" />
+										</TableAction>
+									</div>
 								)}
 							</td>
 						</tr>
-					))}
-				</tbody>
-			</table>
-		</div>
+						{open === delivery.id && (
+							<tr>
+								<td colSpan={6}>
+									<dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2">
+										{details(delivery).map(([label, value]) => (
+											<Fragment key={label}>
+												<dt className="text-fg-muted">{label}</dt>
+												<dd className="min-w-0 break-words text-fg">{value}</dd>
+											</Fragment>
+										))}
+									</dl>
+								</td>
+							</tr>
+						)}
+					</Fragment>
+				))}
+			</tbody>
+		</Table>
 	);
 }

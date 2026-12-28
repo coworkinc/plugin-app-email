@@ -88,6 +88,12 @@ export async function fetchDeliveries(webhookId: string): Promise<WebhookDeliver
 	return json.deliveries ?? [];
 }
 
+export async function fetchEvents(webhookId: string | null): Promise<WebhookDelivery[]> {
+	const filter = webhookId ? `&webhookId=${encodeURIComponent(webhookId)}` : "";
+	const json = await readJson<{ events?: WebhookDelivery[] }>(await authFetch(`/api/webhooks/events?limit=100${filter}`));
+	return json.events ?? [];
+}
+
 export async function createWebhook(input: CreateWebhookInput) {
 	return readJson<{ id: string; secret: string }>(
 		await authFetch("/api/webhooks", {
@@ -136,6 +142,20 @@ export function formatTimestamp(value: string | number | null | undefined): stri
 	if (!Number.isFinite(numeric)) return "—";
 	const ms = numeric < 1e12 ? numeric * 1000 : numeric;
 	return formatUserDate(new Date(ms), { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** Time of day when today, "Mar 4" this year, otherwise "Mar 4, 2025". */
+export function formatShortTime(value: string | number | null | undefined): string {
+	if (value === null || value === undefined) return "—";
+	const numeric = typeof value === "number" ? value : Date.parse(String(value));
+	if (!Number.isFinite(numeric)) return "—";
+	const date = new Date(numeric < 1e12 ? numeric * 1000 : numeric);
+	const day = (input: Date) => formatUserDate(input, { year: "numeric", month: "short", day: "numeric" });
+	const year = (input: Date) => formatUserDate(input, { year: "numeric" });
+	const now = new Date();
+	if (day(date) === day(now)) return formatUserDate(date, { timeStyle: "short" });
+	if (year(date) === year(now)) return formatUserDate(date, { month: "short", day: "numeric" });
+	return day(date);
 }
 
 export function formatDuration(ms: number | null): string {

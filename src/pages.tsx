@@ -42,6 +42,7 @@ import p39 from "./pages/(admin)/deliverability/page";
 import deliverabilityReports from "./pages/(admin)/deliverability/reports/page";
 import p40 from "./pages/(admin)/routing/page";
 import p41 from "./pages/(admin)/webhooks/page";
+import webhookEvents from "./pages/(admin)/webhooks/events/page";
 import p42 from "./pages/(admin)/spam-filter/page";
 import p43 from "./pages/(admin)/general/page";
 import p44 from "./pages/(settings)/settings/inbox/page";
@@ -90,6 +91,7 @@ export default {
 	"admin/deliverability/reports": deliverabilityReports,
 	"admin/routing": p40,
 	"admin/webhooks": p41,
+	"admin/webhooks/events": webhookEvents,
 	"admin/spam-filter": p42,
 	"admin/general": p43,
 	"settings/inbox": p44,

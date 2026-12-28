@@ -1,9 +1,11 @@
 "use client";
 
 import { confirmDestructive, confirmDialog } from "@mailflare/plugin-sdk/host/components/ui/confirm-dialog";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Plus, RefreshCw, Send, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
+import { Plus, RefreshCw, Send, Trash2 } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Badge } from "@mailflare/plugin-sdk/host/components/ui/badge";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
@@ -24,6 +26,7 @@ import {
 	WEBHOOK_EVENTS,
 	createWebhook,
 	deleteWebhook,
+	fetchActivity,
 	fetchWebhooks,
 	testWebhook,
 	updateWebhook,
@@ -53,6 +56,16 @@ export default function WebhooksPage() {
 
 	const webhooks = useQuery({ queryKey: ["webhooks"], queryFn: fetchWebhooks });
 	const invalidate = () => qc.invalidateQueries({ queryKey: ["webhooks"] });
+	const router = useRouter();
+	const activity = useQuery({ queryKey: ["webhooks", "activity"], queryFn: fetchActivity, refetchInterval: 15_000 });
+	const hasEventList = !!activity.data?.list;
+
+	// A row opens its events; a Mailflare without the event list shows them below instead.
+	function openEvents(event: MouseEvent, id: string) {
+		if ((event.target as HTMLElement).closest("a,button,[role=switch]")) return;
+		if (hasEventList) router.push(`/webhooks/events?webhook=${encodeURIComponent(id)}`);
+		else setExpanded(expanded === id ? null : id);
+	}
 
 	const create = useMutation({
 		mutationFn: (stepUpToken?: string) => createWebhook({ url, description: description || undefined, events, maxAttempts, ...(stepUpToken ? { stepUpToken } : {}) }),
@@ -162,21 +175,23 @@ export default function WebhooksPage() {
 					</CardContent>
 				</Card>
 			) : (
-				<Table aria-label={t("webhooks.title")}>
+				<Table aria-label={t("webhooks.title")} className="[&_tbody_tr:hover_td]:bg-surface-muted">
 					<thead>
 						<tr>
 							<th scope="col">{t("webhooks.endpointUrl")}</th>
 							<th scope="col">{t("webhooks.events")}</th>
 							<th scope="col">{t("webhooks.stat.deliveries")}</th>
-							<th scope="col">{t("webhooks.col.status")}</th>
-							<th scope="col" className="text-right">{t("common.actions")}</th>
+							<th scope="col" aria-label={t("common.actions")} />
+							<th scope="col" className="text-right">{t("webhooks.col.status")}</th>
 						</tr>
 					</thead>
 					<tbody>
 						{webhooks.data.map((hook) => (
-							<tr key={hook.id}>
+							<tr key={hook.id} className="group cursor-pointer" onClick={(event) => openEvents(event, hook.id)}>
 								<td className="max-w-xs">
-									<span className="block truncate font-medium text-fg" title={hook.url}>{hook.url}</span>
+									{hasEventList
+										? <Link href={`/webhooks/events?webhook=${encodeURIComponent(hook.id)}`} className="block truncate font-medium text-fg" title={hook.url}>{hook.url}</Link>
+										: <span className="block truncate font-medium text-fg" title={hook.url}>{hook.url}</span>}
 									{hook.description && <span className="block truncate text-xs text-fg-muted">{hook.description}</span>}
 									{testResult[hook.id] && <span className="block text-xs text-fg-secondary">{t("webhooks.testDelivery", { result: testResult[hook.id] })}</span>}
 								</td>
@@ -194,25 +209,7 @@ export default function WebhooksPage() {
 									</span>
 								</td>
 								<td className="whitespace-nowrap">
-									<div className="flex items-center gap-2">
-										<Switch
-											checked={hook.enabled}
-											onCheckedChange={() => toggle.mutate({ hook })}
-											aria-label={t(hook.enabled ? "webhooks.toggleLabel.disable" : "webhooks.toggleLabel.enable", { url: hook.url })}
-										/>
-										<span className="text-xs text-fg-muted">{hook.enabled ? t("webhooks.enabled") : t("webhooks.disabled")}</span>
-									</div>
-								</td>
-								<td className="whitespace-nowrap">
-									<div className="flex justify-end gap-1">
-										<TableAction
-											label={expanded === hook.id ? t("webhooks.hideHistory") : t("webhooks.history")}
-											name={hook.url}
-											aria-expanded={expanded === hook.id}
-											onClick={() => setExpanded(expanded === hook.id ? null : hook.id)}
-										>
-											<Activity className="h-4 w-4" />
-										</TableAction>
+									<div className="flex justify-end gap-1 pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
 										<TableAction label={t("webhooks.test")} name={hook.url} onClick={() => runTest.mutate(hook.id)} disabled={runTest.isPending}>
 											<Send className="h-4 w-4" />
 										</TableAction>
@@ -236,6 +233,16 @@ export default function WebhooksPage() {
 										>
 											<Trash2 className="h-4 w-4" />
 										</TableAction>
+									</div>
+								</td>
+								<td className="whitespace-nowrap">
+									<div className="flex items-center justify-end gap-2">
+										<span className="text-xs text-fg-muted">{hook.enabled ? t("webhooks.enabled") : t("webhooks.disabled")}</span>
+										<Switch
+											checked={hook.enabled}
+											onCheckedChange={() => toggle.mutate({ hook })}
+											aria-label={t(hook.enabled ? "webhooks.toggleLabel.disable" : "webhooks.toggleLabel.enable", { url: hook.url })}
+										/>
 									</div>
 								</td>
 							</tr>

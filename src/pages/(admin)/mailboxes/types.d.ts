@@ -10,6 +10,7 @@ export type Mailbox = {
 	isPrimary?: boolean;
 	status?: "active" | "disabled" | "pendingDeletion";
 	lastSignInAt?: string | null;
+	createdAt?: string | null;
 };
 
 export type Domain = {

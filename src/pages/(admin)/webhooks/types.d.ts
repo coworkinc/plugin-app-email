@@ -31,7 +31,10 @@ export type WebhookDelivery = {
 	lastAttemptAt: string | number | null;
 	nextRetryAt: string | number | null;
 	createdAt: string | number;
-	payload: string;
+	payload?: string;
+	/** Set in the list across all webhooks. */
+	webhookId?: string;
+	target?: string;
 };
 
 export type CreateWebhookInput = {
@@ -54,6 +57,8 @@ export type UpdateWebhookInput = {
 };
 
 export type WebhookActivityData = {
+	/** Missing on a Mailflare without the event list. */
+	list?: boolean;
 	days: number;
 	points: { status: WebhookDelivery["status"]; createdAt: string | number }[];
 	recent: {

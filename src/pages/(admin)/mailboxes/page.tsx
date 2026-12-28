@@ -25,7 +25,7 @@ import { Tooltip } from "@mailflare/plugin-sdk/host/design-system";
 import { formatAccountDateTime, formatAccountSignIn } from "./account-utils";
 import { getMailboxAddress, getMailboxesBase, getMailboxName } from "./utils";
 
-const COLUMNS = "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
+const COLUMNS = "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
 const STATUS_STYLES = {
 	active: "bg-green-600/10 text-green-800",
 	disabled: "bg-neutral-100 text-neutral-600",
@@ -265,6 +265,7 @@ export default function MailboxesPage() {
 						<span>{t("common.name")}</span>
 						<span className="hidden md:block">{t("mailboxes.type")}</span>
 						<span className="hidden md:block">{t("accounts.colStatus")}</span>
+						<span className="hidden md:block">{t("mailboxes.colCreated")}</span>
 						<span className="hidden md:block">{t("accounts.colLastSignIn")}</span>
 					</div>
 					{(mailboxes.data?.mailboxes ?? []).map((mailbox) => {
@@ -308,6 +309,9 @@ export default function MailboxesPage() {
 										<span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[mailbox.status ?? "active"]}`}>
 											{t(`accounts.status.${mailbox.status ?? "active"}`, { date: "" })}
 										</span>
+									</span>
+									<span className="hidden text-sm text-neutral-500 md:block">
+										{mailbox.createdAt ? <Tooltip label={formatAccountDateTime(mailbox.createdAt)}><span>{formatAccountSignIn(mailbox.createdAt)}</span></Tooltip> : "—"}
 									</span>
 									<span className="hidden text-sm text-neutral-500 md:block">
 										{mailbox.type === "shared" ? "—" : mailbox.lastSignInAt ? <Tooltip label={formatAccountDateTime(mailbox.lastSignInAt)}><span>{formatAccountSignIn(mailbox.lastSignInAt)}</span></Tooltip> : t("accounts.neverSignedIn")}

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight } from "@mailflare/plugin-sdk/host/components/icons";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Panel } from "@mailflare/plugin-sdk/host/design-system";
 import {
@@ -27,7 +29,7 @@ export function WebhookActivity() {
 	return (
 		<div className="grid gap-4 lg:grid-cols-3">
 			<Panel asChild className="lg:col-span-2">
-				<section aria-label={t("webhooks.activityTitle")}>
+				<section aria-label={t("webhooks.activityTitle")} className="flex flex-col">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<h2 className="text-base font-semibold text-fg">{t("webhooks.activityTitle")}</h2>
 						<ul className="flex flex-wrap items-center gap-4 text-xs text-fg-secondary">
@@ -39,12 +41,12 @@ export function WebhookActivity() {
 							))}
 						</ul>
 					</div>
-					<div className="mt-5 flex gap-3" role="img" aria-label={days.filter((day) => day.total).map(label).join("; ") || t("webhooks.noDeliveries")}>
-						<div aria-hidden className="flex h-48 flex-col justify-between pb-5 text-right text-2xs text-fg-muted">
+					<div className="mt-5 flex min-h-48 flex-1 gap-3" role="img" aria-label={days.filter((day) => day.total).map(label).join("; ") || t("webhooks.noDeliveries")}>
+						<div aria-hidden className="flex flex-col justify-between pb-5 text-right text-2xs text-fg-muted">
 							<span>{max}</span>
 							<span>0</span>
 						</div>
-						<div className="flex h-48 min-w-0 flex-1 gap-1">
+						<div className="flex min-w-0 flex-1 gap-1">
 							{days.map((day, index) => (
 								<div key={day.key} title={label(day)} className="flex min-w-0 flex-1 flex-col items-center">
 									<div className="flex min-h-0 w-full flex-1 items-end justify-center border-b border-line">
@@ -69,7 +71,7 @@ export function WebhookActivity() {
 						<p className="mt-3 text-sm text-fg-muted">{t("webhooks.noDeliveries")}</p>
 					) : (
 						<ul className="mt-2 divide-y divide-line-subtle">
-							{activity.data.recent.map((event) => {
+							{activity.data.recent.slice(0, 4).map((event) => {
 								const series = ACTIVITY_SERIES.find((item) => item.statuses.includes(event.status));
 								return (
 									<li key={event.id} className="flex items-start gap-2.5 py-2" title={formatTimestamp(event.createdAt)}>
@@ -85,6 +87,11 @@ export function WebhookActivity() {
 								);
 							})}
 						</ul>
+					)}
+					{activity.data.list && activity.data.recent.length > 0 && (
+						<Link href="/webhooks/events" className="mt-2 flex items-center justify-end gap-1 text-sm font-normal text-inherit hover:underline">
+							{t("webhooks.viewAll")} <ArrowRight className="h-4 w-4" />
+						</Link>
 					)}
 				</section>
 			</Panel>
