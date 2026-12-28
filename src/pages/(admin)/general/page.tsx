@@ -8,6 +8,7 @@ import { PageHeader, Section, SectionGroup, SettingRow, Skeleton } from "@mailfl
 import { loadSettings, saveSettings } from "./api";
 import { DEFAULT_SHARED_LINK_DAYS } from "@mailflare/plugin-sdk/host/lib/email/shared-file-notice";
 import { UnitInput } from "./unit-input";
+import { BrandsSection } from "./brands-section";
 
 /** Many mail servers refuse messages above this size, so a higher direct-attach limit gets a warning. */
 const SAFE_DIRECT_ATTACH_MB = 20;
@@ -118,6 +119,7 @@ export default function EmailGeneralSettingsPage() {
 						<SettingRow label={t("general.sendAsEnabled")} htmlFor="send-as-enabled">{value(<Switch id="send-as-enabled" checked={sendAsEnabled} onCheckedChange={(checked) => { setSendAsEnabled(checked); persistSendAs({ sendAsEnabled: checked }, () => setSendAsEnabled(!checked)); }} disabled={!loaded} />)}</SettingRow>
 					</div>
 				</Section>
+				<BrandsSection />
 		</SectionGroup>
 	</div>;
 }

@@ -84,6 +84,22 @@
 			"settings": [
 				{
 					"scope": "admin",
+					"page": "admin/general",
+					"label": "admin.nav.general",
+					"icon": "settings",
+					"permission": "primary",
+					"search": [
+						"general.attachments",
+						"general.maxAttachments",
+						"general.appliesToMax",
+						"general.directAttach",
+						"general.linksExpire",
+						"general.sendAs",
+						"spamFilter.brands"
+					]
+				},
+				{
+					"scope": "admin",
 					"page": "admin/mailboxes",
 					"label": "admin.nav.mailboxes",
 					"icon": "mail",
@@ -129,32 +145,6 @@
 					"address": "/webhooks",
 					"search": [
 						"webhooks."
-					]
-				},
-				{
-					"scope": "admin",
-					"page": "admin/spam-filter",
-					"label": "admin.nav.spamFilter",
-					"icon": "shield-check",
-					"permission": "primary",
-					"address": "/spam-filter",
-					"search": [
-						"spamFilter."
-					]
-				},
-				{
-					"scope": "admin",
-					"page": "admin/general",
-					"label": "admin.nav.general",
-					"icon": "settings",
-					"permission": "primary",
-					"search": [
-						"general.attachments",
-						"general.maxAttachments",
-						"general.appliesToMax",
-						"general.directAttach",
-						"general.linksExpire",
-						"general.sendAs"
 					]
 				},
 				{
