@@ -48,6 +48,13 @@ export function DialogHeader({ children }) { return React.createElement("div", n
 export function DialogDescription({ children }) { return React.createElement("div", null, children); }
 export function DialogTitle({ children }) { return React.createElement("h2", null, children); }
 export function Input(props) { return React.createElement("input", props); }
+export function Switch(){return null;}
+export function Label({children}){return React.createElement("label",null,children);}
+export function Card({children}){return React.createElement("div",null,children);}
+export function CardContent({children}){return React.createElement("div",null,children);}
+export function CardDescription({children}){return React.createElement("div",null,children);}
+export function CardHeader({children}){return React.createElement("div",null,children);}
+export function CardTitle({children}){return React.createElement("div",null,children);}
 export function Skeleton(props) { return React.createElement("div", props); }
 export function Checkbox({ className, ...props }) { return React.createElement("input", { type: "checkbox", className, ...props }); }
 export async function confirmDestructive(message) {
