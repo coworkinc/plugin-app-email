@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@mailflare/plugin-sdk/host/components/language-provider";
 import { Button } from "@mailflare/plugin-sdk/host/components/ui/button";
-import { Label } from "@mailflare/plugin-sdk/host/components/ui/label";
 import { Textarea } from "@mailflare/plugin-sdk/host/components/ui/textarea";
 import { Section, Skeleton } from "@mailflare/plugin-sdk/host/design-system";
 import { formatBrandLines, loadBrands, parseBrandLines, saveBrands } from "./brand-utils";
@@ -48,7 +47,6 @@ export function BrandsSection() {
 			{loadError && <p role="alert" className="text-sm text-danger">{loadError}</p>}
 			{available === false && <p role="status" className="text-sm text-fg-muted">{t("spamFilter.needsUpdate")}</p>}
 			<div className="space-y-2">
-				<Label htmlFor="spam-brands">{t("spamFilter.brandsLabel")}</Label>
 				{pending ? <Skeleton className="h-36 w-full" /> : <Textarea id="spam-brands" rows={6} value={text} onChange={(event) => setText(event.target.value)} disabled={!available || saving} placeholder={"PostFinance = postfinance.ch\nSwisscom = swisscom.ch, swisscom.com"} className="font-mono text-sm" aria-describedby="spam-brands-help" />}
 				<p id="spam-brands-help" className="text-xs text-fg-muted">{t("spamFilter.brandsBuiltIn")}</p>
 				{parsed.invalidLines.length > 0 && <p role="alert" className="text-sm text-danger">{t("spamFilter.brandsInvalid", { lines: parsed.invalidLines.join(", ") })}</p>}
