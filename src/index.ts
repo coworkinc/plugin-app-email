@@ -14,6 +14,14 @@ export default definePlugin({
 	description: "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
 	capabilities: [],
 	registers: {
+		// Off until the administrator switches one on; recorded by the mailbox handlers.
+		activities: [
+			{ type: "email.mailbox_created", label: "Mailbox created" },
+			{ type: "email.mailbox_deleted", label: "Mailbox deleted" },
+			{ type: "email.mailbox_shared", label: "Mailbox shared" },
+			{ type: "email.mailbox_unshared", label: "Mailbox unshared" },
+			{ type: "email.mailbox_permission_changed", label: "Mailbox permission changed" },
+		],
 		// Where core hands over arriving mail.
 		services: { "mail.incoming.v1": incomingMail },
 		tools: async () => (await import("./tools")).emailTools,

@@ -9,6 +9,7 @@ import { loadSettings, saveSettings } from "./api";
 import { DEFAULT_SHARED_LINK_DAYS } from "@mailflare/plugin-sdk/host/lib/email/shared-file-notice";
 import { UnitInput } from "./unit-input";
 import { BrandsSection } from "./brands-section";
+import { ActivitySwitches } from "@mailflare/plugin-sdk/host/components/activity/activity-switches";
 
 /** Many mail servers refuse messages above this size, so a higher direct-attach limit gets a warning. */
 const SAFE_DIRECT_ATTACH_MB = 20;
@@ -121,5 +122,6 @@ export default function EmailGeneralSettingsPage() {
 				</Section>
 				<BrandsSection />
 		</SectionGroup>
+		<ActivitySwitches app="app-email" />
 	</div>;
 }

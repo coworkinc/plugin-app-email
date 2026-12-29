@@ -17,6 +17,7 @@ import { ensurePersonalMailbox } from "./utils";
 import { tracksAccountIdentity } from "@mailflare/plugin-sdk/host/lib/profile/identity-utils";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
 import { listVerifiedSendAsAddresses } from "@mailflare/plugin-sdk/host/lib/send-as/service";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 async function getHandler(request: Request) {
 	const env = getEnv();
@@ -133,6 +134,8 @@ async function postHandler(request: Request) {
 	if (displayName && ownerUserId === user.id && address === user.email) {
 		await db.update(users).set({ name: displayName }).where(eq(users.id, user.id));
 	}
+
+	await recordActivity(env, { type: "email.mailbox_created", actorUserId: user.id, mailboxId: id, metadata: { address, kind: mailboxType }, request });
 
 	return NextResponse.json({
 		id,
