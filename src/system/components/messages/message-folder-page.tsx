@@ -288,7 +288,21 @@ function MessageListRowComponent({
 
 	const swipeable = compact && (config.folder === "inbox" || config.folder === "snoozed") && message.direction === "inbound";
 
+	/** Shift-click on a row selects every row back to the last one clicked. */
+	function onShiftClick(event: MouseEvent<HTMLAnchorElement>) {
+		if (!event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false;
+		event.preventDefault();
+		onSelectedChange(message.id, true, true);
+		return true;
+	}
+
+	/** Stops shift-click from highlighting the text between rows. */
+	function onRowMouseDown(event: MouseEvent) {
+		if (event.shiftKey) event.preventDefault();
+	}
+
 	function onMessageNavigate(event: MouseEvent<HTMLAnchorElement>) {
+		if (onShiftClick(event)) return;
 		const plainClick = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 		if (plainClick) onOpening?.(message.id);
 		const marksRead = !isPreviewMode();
@@ -321,6 +335,7 @@ function MessageListRowComponent({
 							: "border-l-transparent [--row-bg:var(--color-neutral-50)] hover:shadow-sm"
 					} ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
 				draggable={draggable}
+				onMouseDown={onRowMouseDown}
 				onDragStart={(event) => {
 					if (!draggable) return;
 					setMessageDragData(event.dataTransfer, { messageIds: dragMessageIds ?? message.threadMessageIds ?? [message.id] });
@@ -328,13 +343,13 @@ function MessageListRowComponent({
 			>
 				<Checkbox
 					checked={selected}
-					onChange={(event) => onSelectedChange(message.id, event.target.checked)}
+					onChange={(event) => onSelectedChange(message.id, event.target.checked, (event.nativeEvent as globalThis.MouseEvent).shiftKey)}
 					className="mt-1 h-4 w-4 rounded border-neutral-300"
 					aria-label={t("list.selectFrom", { sender: party })}
 				/>
 				<Link
 					href={href}
-					onClick={config.folder === "drafts" ? undefined : onMessageNavigate}
+					onClick={config.folder === "drafts" ? onShiftClick : onMessageNavigate}
 					onPointerEnter={config.folder === "drafts" ? undefined : navigation.prefetch}
 					onPointerLeave={config.folder === "drafts" ? undefined : navigation.cancelPrefetch}
 					onFocus={config.folder === "drafts" ? undefined : navigation.prefetch}
@@ -445,7 +460,7 @@ function MessageListRowComponent({
 				</span>
 				<Link
 					href={href}
-					onClick={config.folder === "drafts" ? undefined : onMessageNavigate}
+					onClick={config.folder === "drafts" ? onShiftClick : onMessageNavigate}
 					onPointerEnter={config.folder === "drafts" ? undefined : navigation.prefetch}
 					onPointerLeave={config.folder === "drafts" ? undefined : navigation.cancelPrefetch}
 					onFocus={config.folder === "drafts" ? undefined : navigation.prefetch}
@@ -476,10 +491,10 @@ function MessageListRowComponent({
 
 	if (config.folder === "drafts") {
 		return (
-			<div role="listitem" className={className}>
+			<div role="listitem" className={className} onMouseDown={onRowMouseDown}>
 				<Checkbox
 					checked={selected}
-					onChange={(event) => onSelectedChange(message.id, event.target.checked)}
+					onChange={(event) => onSelectedChange(message.id, event.target.checked, (event.nativeEvent as globalThis.MouseEvent).shiftKey)}
 					className="relative z-10 h-4 w-4 rounded border-neutral-300"
 					aria-label={t("list.selectMessage")}
 				/>
@@ -493,6 +508,7 @@ function MessageListRowComponent({
 			role="listitem"
 			className={className}
 			draggable={draggable}
+			onMouseDown={onRowMouseDown}
 			onDragStart={(event) => {
 				if (!draggable) return;
 				setMessageDragData(event.dataTransfer, { messageIds: dragMessageIds ?? message.threadMessageIds ?? [message.id] });
@@ -500,7 +516,7 @@ function MessageListRowComponent({
 		>
 			<Checkbox
 				checked={selected}
-				onChange={(event) => onSelectedChange(message.id, event.target.checked)}
+				onChange={(event) => onSelectedChange(message.id, event.target.checked, (event.nativeEvent as globalThis.MouseEvent).shiftKey)}
 				className="relative z-10 h-4 w-4 rounded border-neutral-300"
 				aria-label={t("list.selectFrom", { sender: party })}
 			/>
@@ -629,6 +645,11 @@ export function MessageFolderPage({
 	useLayoutEffect(() => {
 		if (selectedMessageId) keepUnread(selectedMessageId);
 	}, [selectedMessageId, keepUnread]);
+	/** Where a shift-click range starts: the last row opened or ticked. */
+	const rangeAnchorRef = useRef<string | undefined>(selectedMessageId);
+	useLayoutEffect(() => {
+		if (selectedMessageId) rangeAnchorRef.current = selectedMessageId;
+	}, [selectedMessageId]);
 	const listLoading = isLoading || (sectioned && unreadLoading);
 	// A section with no mail is not shown. Rows kept under Unread do not count for Everything else.
 	const unreadEmpty = sectioned && !listLoading && unreadTotal === 0 && unreadMessages.length === 0;
@@ -766,14 +787,20 @@ export function MessageFolderPage({
 		if (nextOffset !== null) setUnreadOffset(nextOffset);
 	}, [sectioned, unreadLoading, unreadMessages.length, unreadOffset, unreadTotal, setUnreadOffset]);
 
-	const updateSelectedMessage = useCallback((messageId: string, selected: boolean) => {
-		const message = messages.find((item) => item.id === messageId);
-		if (!message) return;
+	const updateSelectedMessage = useCallback((messageId: string, selected: boolean, range?: boolean) => {
+		const index = messages.findIndex((item) => item.id === messageId);
+		if (index === -1) return;
+		const anchor = range ? messages.findIndex((item) => item.id === rangeAnchorRef.current) : -1;
+		const rows = anchor === -1 ? [messages[index]] : messages.slice(Math.min(anchor, index), Math.max(anchor, index) + 1);
+		rangeAnchorRef.current = messageId;
 
 		setSelectedMessages((current) => {
-			if (!selected) return current.filter((item) => item.id !== messageId);
-			if (current.some((item) => item.id === messageId)) return current;
-			return [...current, { id: message.id, read: message.read && !(message.threadUnread ?? 0), threadMessageIds: message.threadMessageIds }];
+			const next = new Map(current.map((item) => [item.id, item]));
+			for (const message of rows) {
+				if (!selected) next.delete(message.id);
+				else if (!next.has(message.id)) next.set(message.id, { id: message.id, read: message.read && !(message.threadUnread ?? 0), threadMessageIds: message.threadMessageIds });
+			}
+			return Array.from(next.values());
 		});
 	}, [messages, setSelectedMessages]);
 
@@ -937,7 +964,7 @@ export function MessageFolderPage({
 			selected={selectedIdSet.has(message.id)}
 			active={message.id === selectedMessageId}
 			opening={message.id === visibleOpeningMessageId}
-			onOpening={(messageId) => { keepUnread(messageId); markMessageOpening(messageId); }}
+			onOpening={(messageId) => { rangeAnchorRef.current = messageId; keepUnread(messageId); markMessageOpening(messageId); }}
 			compact={compact || isMobile}
 			currentAccountName={currentAccountName}
 			onSelectedChange={updateSelectedMessage}
