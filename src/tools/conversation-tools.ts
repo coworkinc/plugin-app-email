@@ -31,7 +31,7 @@ export const conversationTools: ToolEntry[] = [
 		description: "Get when a scheduled email (from the scheduled folder) will be sent.",
 		inputSchema: message,
 		assistant: false,
-		mcp: { scope: "mcp:read", mailbox: true, quiet: true },
+		mcp: { scope: "mcp:read", mailbox: true, readOnly: true, quiet: true },
 		run: async (context: ToolRunContext, { messageId }: { messageId: string }) => {
 			const db = getDb(context.env);
 			const [row] = await db.select({ mailboxId: messages.mailboxId, status: messages.status }).from(messages).where(eq(messages.id, messageId)).limit(1);
