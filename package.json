@@ -220,5 +220,5 @@
 	"dependencies": {
 		"@mailflare/plugin-sdk": "*"
 	},
-	"license": "AGPL-3.0-only"
+	"license": "MIT"
 }
