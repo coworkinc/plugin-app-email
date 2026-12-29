@@ -143,14 +143,16 @@ function MessageSectionToggle({ title, count, showTitle = true, open, onToggle, 
 		// The gap puts the title over the row's star, or over its text in the narrow list, both in line with the search text.
 		<div className={clsx("group/section flex min-w-0 items-center", compact ? "gap-4" : "gap-5")}>
 			<span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
-				<Checkbox
-					checked={allSelected}
-					disabled={messages.length === 0}
-					onChange={(event) => onSelect(event.target.checked)}
-					className={clsx("peer absolute opacity-0 focus-visible:opacity-100 group-hover/section:opacity-100 disabled:group-hover/section:opacity-50", someSelected && "opacity-100")}
-					aria-label={`${t("list.selectAll")}: ${title}`}
-				/>
-				<Chevron size={18} aria-hidden="true" className={clsx("pointer-events-none absolute", someSelected ? "opacity-0" : "peer-focus-visible:opacity-0 group-hover/section:opacity-0")} />
+				{/* An empty section has nothing to select, so only the caret shows. */}
+				{messages.length > 0 && (
+					<Checkbox
+						checked={allSelected}
+						onChange={(event) => onSelect(event.target.checked)}
+						className={clsx("peer absolute opacity-0 focus-visible:opacity-100 group-hover/section:opacity-100", someSelected && "opacity-100")}
+						aria-label={`${t("list.selectAll")}: ${title}`}
+					/>
+				)}
+				<Chevron size={18} aria-hidden="true" className={clsx("pointer-events-none absolute", someSelected ? "opacity-0" : messages.length > 0 && "peer-focus-visible:opacity-0 group-hover/section:opacity-0")} />
 			</span>
 			{showTitle && (
 				<span className="flex min-w-0 items-center gap-2">
