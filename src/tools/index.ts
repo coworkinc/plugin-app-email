@@ -36,7 +36,7 @@ const mailTools: ToolEntry[] = EMAIL_TOOL_NAMES.map((name) => ({
 	description: emailToolDescriptions[name],
 	inputSchema: emailToolSchemas[name],
 	assistant: true,
-	...(name === "edit_draft" || name === "review_draft_send" ? {} : { mcp: { scope: scopeByTool[name], mailbox: true, untrusted: true, quiet: false } }),
+	...(name === "edit_draft" || name === "review_draft_send" ? {} : { mcp: { scope: scopeByTool[name], mailbox: true, readOnly: scopeByTool[name] === "mcp:read", untrusted: true, quiet: false } }),
 	run: (context: ToolRunContext, input: unknown) => runEmailTool(context, name, input),
 }));
 
@@ -48,7 +48,7 @@ const mcpOnly: ToolEntry[] = [
 		description: "List mailboxes allowed for this key",
 		inputSchema: z.object({}),
 		assistant: false,
-		mcp: { scope: "mcp:read", quiet: true },
+		mcp: { scope: "mcp:read", readOnly: true, quiet: true },
 		run: async (context: ToolRunContext) => {
 			const accessible = await listAccessibleMailboxes(getDb(context.env), context.user);
 			return accessible.filter((row) => context.mcp!.mailboxIds.includes(row.id)).map(({ id, localPart, hostname, displayName }) => ({ id, address: `${localPart}@${hostname}`, displayName }));
@@ -94,7 +94,7 @@ const mcpOnly: ToolEntry[] = [
 		description: "Read the status of this key's send review request",
 		inputSchema: z.object({ approvalId: z.string() }),
 		assistant: false,
-		mcp: { scope: "mcp:request-send", quiet: true },
+		mcp: { scope: "mcp:request-send", readOnly: true, quiet: true },
 		run: async (context: ToolRunContext, { approvalId }: { approvalId: string }) => {
 			const [row] = await getDb(context.env).select({ keyId: agentSendApprovals.requestKeyId }).from(agentSendApprovals).where(eq(agentSendApprovals.id, approvalId)).limit(1);
 			if (row?.keyId !== context.mcp!.keyId) throw new ToolFailure("Request not found");
