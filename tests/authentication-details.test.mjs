@@ -15,6 +15,7 @@ await build({
 		contents: [
 			`export { readSesAuthentication, readSesTrace } from "./src/lib/email/provider-trace";`,
 			`export { getSenderWarning } from "./extensions/plugin-app-email/src/system/components/messages/message-details-utils";`,
+			`export { summarizeMessageSource } from "./extensions/plugin-app-email/src/system/components/messages/message-source-utils";`,
 		].join("\n"),
 		resolveDir: root,
 		loader: "ts",
@@ -160,4 +161,19 @@ Body`), "news@news.example.com");
 		),
 		null,
 	);
+});
+
+// Cloudflare checks HELO and MAIL FROM and lists HELO first; RFC 7208 makes MAIL FROM the deciding one.
+const cloudflareSpf = (helo, mailFrom) => `Authentication-Results: mx.cloudflare.net;
+	dkim=pass header.d=gmail.com;
+	spf=${helo} (mx.cloudflare.net: helo) smtp.helo=mail-ed1-x52b.google.com;
+	spf=${mailFrom} (mx.cloudflare.net: mailfrom) smtp.mailfrom=someone@gmail.com
+Received-SPF: none (mx.cloudflare.net) client-ip=2a00:1450:4864:20::52b;
+Subject: Hello
+
+Body`;
+
+test("the original message view reports the MAIL FROM SPF result, not the HELO one", () => {
+	assert.equal(provider.summarizeMessageSource(cloudflareSpf("none", "pass")).spf.status, "PASS");
+	assert.equal(provider.summarizeMessageSource(cloudflareSpf("pass", "fail")).spf.status, "FAIL");
 });

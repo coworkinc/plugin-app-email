@@ -58,12 +58,14 @@ function deliveryDuration(headers: Map<string, string[]>, sentAt: Date): string 
 
 function authResult(headers: Map<string, string[]>, method: "spf" | "dkim" | "dmarc"): AuthenticationSummary | null {
 	const resultHeader = headers.get("authentication-results")?.find((value) => new RegExp(`(?:^|[;\\s])${method}\\s*=`, "i").test(value));
-	const result = resultHeader?.match(new RegExp(`(?:^|[;\\s])${method}\\s*=\\s*([a-z]+)`, "i"))?.[1]
+	const sections = resultHeader?.split(";").filter((value) => new RegExp(`(?:^|\\s)${method}\\s*=`, "i").test(value)) ?? [];
+	// Cloudflare lists the HELO check first, but the MAIL FROM check is the one that counts for SPF.
+	const section = sections.find((value) => /\bsmtp\.mailfrom\s*=/i.test(value)) ?? sections[0] ?? "";
+	const result = section.match(/=\s*([a-z]+)/i)?.[1]
 		?? (method === "spf" ? firstHeader(headers, "received-spf")?.match(/^\s*([a-z]+)/i)?.[1] : null);
 	if (!result) return null;
 	const status = result.toUpperCase();
 	if (status !== "PASS") return { status, detail: null };
-	const section = resultHeader?.split(";").find((value) => new RegExp(`(?:^|\\s)${method}\\s*=`, "i").test(value)) ?? "";
 	if (method === "spf") {
 		const ip = section.match(/\bclient-ip\s*=\s*([^\s;)]+)/i)?.[1]
 			?? firstHeader(headers, "received-spf")?.match(/\bclient-ip\s*=\s*([^\s;)]+)/i)?.[1];
